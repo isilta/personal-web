@@ -1,0 +1,4 @@
+---
+import Shell from '../layouts/Shell.astro'; import {publications,site} from '../data';
+---
+<Shell title="Publications" active="publications"><header class="title"><h1>Selected <em>publications</em></h1></header><div class="directory">{publications.map((p:any)=><article id={p.id} class="project"><div><h2><a href={`https://doi.org/${p.doi}`}>{p.title}</a></h2><div class="tools">{p.venue} · {p.type} · {p.year}</div><p>{p.authors}</p><p>{p.summary}</p></div><span class="state">{p.year}</span></article>)}</div><p>{site.affiliations.map((a:any)=><a href={a.url}>{a.label} </a>)} · <a href={site.profiles[0].url}>ORCID</a></p></Shell>

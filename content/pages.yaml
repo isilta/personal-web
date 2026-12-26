@@ -1,0 +1,12 @@
+about: |
+  I’m Işıl, a bioinformatician. My work often starts with a map: sometimes a map of the genome, sometimes a section of breast tissue. I want to know what changes when you look a little to the left or right.
+
+  This site brings together research, publications, writing and artwork.
+cvSummary: "I study gene regulation across tissues and the spatial organisation of breast tumours. My work combines transcriptomics, comparative genomics and cancer biology."
+cvExperienceLabel: Research experience
+cvExperience:
+  - role: Postdoctoral researcher
+    organization: Karolinska Institutet
+    description: Research on transcription start sites, enhancer activity and breast tissue.
+cvPublicationsLabel: Selected publications
+contactText: "For questions about a paper or a possible collaboration, email is the easiest way to reach me."

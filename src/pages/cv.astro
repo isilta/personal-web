@@ -1,0 +1,5 @@
+---
+import Shell from '../layouts/Shell.astro';
+import { site, pages, publications } from '../data';
+---
+<Shell title="CV" active="cv"><article class="cv"><header class="cvtop"><div><h1>{site.name}</h1><p class="role">{site.role} · {site.location.display}</p></div><button onclick="window.print()">Print CV</button></header><div class="profilelinks">{site.email&&<a href={`mailto:${site.email}`}>{site.email}</a>}{site.profiles.map((profile)=><a href={profile.url}>{profile.label}</a>)}</div><p class="summary">{pages.cvSummary}</p><h2>{pages.cvExperienceLabel}</h2>{pages.cvExperience.map((experience)=><section><p><strong>{experience.role}, {experience.organization}.</strong> {experience.description}</p></section>)}<h2>{pages.cvPublicationsLabel}</h2>{publications.map((publication)=><p>{publication.authors} ({publication.year}). <a href={`https://doi.org/${publication.doi}`}>{publication.title}</a>. <i>{publication.venue}</i>.</p>)}</article></Shell>

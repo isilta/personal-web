@@ -1,0 +1,5 @@
+---
+import Shell from '../../layouts/Shell.astro'; import {Image} from 'astro:assets'; import {getCollection,render} from 'astro:content';
+export async function getStaticPaths(){return (await getCollection('photography')).filter(e=>e.data.status==='published').map(entry=>({params:{slug:entry.id},props:{entry}}))};const {entry}=Astro.props;const {Content}=await render(entry);
+---
+<Shell title={entry.data.title} active="photography"><article class="story"><header class="title"><h1>{entry.data.title}</h1></header><figure><Image src={entry.data.image} alt={entry.data.alt} widths={[480,800,1200]} sizes="(max-width: 700px) 100vw, 800px" style={`object-position:${entry.data.focalPoint}`}/><figcaption>{entry.data.caption}{entry.data.credit&&` · ${entry.data.credit}`}{entry.data.location&&` · ${entry.data.location}`}</figcaption></figure><Content /></article></Shell>

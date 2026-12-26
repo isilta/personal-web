@@ -1,0 +1,6 @@
+---
+import Shell from '../../layouts/Shell.astro'; import {getCollection,render} from 'astro:content';
+export async function getStaticPaths(){return (await getCollection('blog')).filter(e=>e.data.status==='published'&&!e.data.url).map(entry=>({params:{slug:entry.id},props:{entry}}))};
+const {entry}=Astro.props; const {Content}=await render(entry);
+---
+<Shell title={entry.data.title} active="blog"><article class="story"><header class="title"><h1>{entry.data.title}</h1></header><p class="tools">{entry.data.topic}</p><Content /></article></Shell>

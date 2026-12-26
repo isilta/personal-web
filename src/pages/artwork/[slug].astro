@@ -1,0 +1,5 @@
+---
+import Shell from '../../layouts/Shell.astro'; import {getCollection,render} from 'astro:content';
+export async function getStaticPaths(){return (await getCollection('artwork')).filter(e=>e.data.status==='published').map(entry=>({params:{slug:entry.id},props:{entry}}))}; const {entry}=Astro.props; const {Content}=await render(entry);
+---
+<Shell title={entry.data.title} active="artwork"><article class="story"><header class="title"><h1>{entry.data.title}</h1></header><p class="tools">{entry.data.topic}</p>{entry.data.media?.map(m=><figure><img class="artwork-full" src={import.meta.env.BASE_URL+`assets/art/${m.file}`} alt={m.alt}/><figcaption>{m.label}</figcaption></figure>)}<Content /></article></Shell>

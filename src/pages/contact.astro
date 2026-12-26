@@ -1,0 +1,4 @@
+---
+import Shell from '../layouts/Shell.astro'; import {site,pages} from '../data';
+---
+<Shell title="Contact" active="contact"><header class="title"><h1>Get in <em>touch</em></h1></header><article class="story"><h2>Email</h2><p><a href={`mailto:${site.email}`}>{site.email}</a></p><p>{pages.contactText}</p><h2>Affiliations</h2>{site.affiliations.map((a:any)=><p><a href={a.url}>{a.label}: {a.name}</a></p>)}<h2>Profiles</h2>{site.profiles.map((p:any)=><p><a href={p.url}>{p.label}: {p.name}</a></p>)}</article></Shell>

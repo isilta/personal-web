@@ -1,0 +1,8 @@
+references/
+.codegraph/
+.serena/
+.llm-wiki/
+artifacts/
+node_modules/
+dist/
+.astro/

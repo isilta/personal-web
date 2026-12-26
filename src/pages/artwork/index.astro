@@ -1,0 +1,5 @@
+---
+import Shell from '../../layouts/Shell.astro'; import {getCollection} from 'astro:content';
+const entries=(await getCollection('artwork')).filter(x=>x.data.status==='published').sort((a,b)=>a.data.order-b.data.order);
+---
+<Shell title="Artwork" active="artwork"><header class="title"><h1>Art &amp; <em>experiments</em></h1></header><div class="directory">{entries.map(e=><article class="project"><div><h2><a href={import.meta.env.BASE_URL+`artwork/${e.id}/`}>{e.data.title}</a></h2><div class="tools">{e.data.topic}</div><p>{e.data.summary}</p>{e.data.media?.map(m=><img class="artwork-thumb" src={import.meta.env.BASE_URL+`assets/art/${m.file}`} alt={m.alt} loading="lazy"/>)}</div></article>)}</div></Shell>

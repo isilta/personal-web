@@ -1,0 +1,39 @@
+name: Işıl Takan
+role: Bioinformatician
+location:
+  city: Stockholm
+  display: Stockholm, Sweden
+  timeZone: Europe/Stockholm
+  clockLabel: Local time
+email: isil.takan@ki.se
+affiliations:
+  - label: Karolinska Institutet
+    name: Karolinska Institutet
+    url: https://ki.se/en/people/isil-takan
+  - label: Research group
+    name: Daub Lab
+    url: https://www.daublab.org/people/
+profiles:
+  - label: ORCID
+    name: ORCID
+    url: https://orcid.org/0000-0002-0269-6625
+  - label: KI profile
+    name: Karolinska Institutet profile
+    url: https://ki.se/en/people/isil-takan
+portrait: null
+navigation:
+  - { label: Home, path: / }
+  - { label: CV, path: /cv/ }
+  - { label: Research, path: /research/ }
+  - { label: Publications, path: /publications/ }
+  - { label: Blog, path: /blog/ }
+  - { label: About, path: /about/ }
+  - { label: Artwork, path: /artwork/ }
+  - { label: Photography, path: /photography/ }
+  - { label: Contact, path: /contact/ }
+intro: "I study how genes switch on in different tissues, and how gene activity varies across breast tissue."
+currentInterests:
+  - { text: Mapping enhancers, href: /research/#atlas }
+  - { text: Studying breast tissue, href: /research/#spatial }
+  - { text: Reproducible research, href: /research/#local }
+footer: "Thanks for stopping by!"
