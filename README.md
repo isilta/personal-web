@@ -1,15 +1,35 @@
 # Işıl Takan — static site
 
-Astro static site; no runtime service, database, remote fonts or analytics. Run on Node 24 (minimum Node 22.23.4 required by Astro 7) with `npm ci`, `npm run check`, `npm test`, `npm run build`, then `npm run dev` for local preview.
+## Quick start
+
+Use **Node.js 24**. Open a terminal in the project folder after cloning the repository.
+
+```sh
+npm ci            # Install the versions in package-lock.json
+npm run build     # Build the static website in dist/
+```
+
+You do not need to start the CMS to build the site. A local build without `SITE_URL` warns about missing absolute RSS links. For production, see [Deployment and path base](#deployment-and-path-base).
+
+| To… | Run | Open |
+| --- | --- | --- |
+| Edit content | `npm run cms` | http://127.0.0.1:4179/ |
+| Preview changes in a second terminal | `npm run dev` | http://localhost:4321/ |
+| Check the project before publishing | `npm run check` | Read the terminal output |
+
+**After a pull:** Git updates files but does not install dependencies or restart the editor. Save your edits and stop the running servers before pulling. Run `npm ci` again if `package.json` or `package-lock.json` changed. Restart the commands you need and refresh the browser.
 
 ## Edit in the browser
 
-1. Clone the repository. Open a terminal in the project folder. Use Node 24 and run `npm ci` once.
-2. Run `npm run cms`. Check the project path in the terminal.
-3. Open http://127.0.0.1:4179/ in Chrome or Edge. The editor loads that checkout directly. No folder selection, permissions dialog or GitHub login is needed.
-4. Choose **Blog**, **Settings**, or the **Artwork** group. Artwork separates **Gallery**, **Reviews & notes**, and **Photography**; the two Artwork collections use the presence of the first media file to keep records in the correct list. New entries start as drafts. Set **Status** to **published** only when ready. Paper, report and topic fields use searchable relationship choices; select a publication or Blog title instead of typing its ID.
-5. In another terminal, run `npm run dev` to preview published entries. Drafts remain available in the editor only.
-6. Review `git status` and `git diff`. Check any new files, including media. Run `npm run build` before you commit. Commit only the files you intend to share. See [deployment](#deployment-and-path-base) before pushing.
+`npm run cms` rebuilds the editor and opens this checkout. No folder selection, GitHub login or separate CMS setup is necessary.
+
+- **Blog:** Write a post or set **Link-only URL** to an HTTPS address and leave **Body** empty. Only **Status** controls visibility, not the dates.
+- **Artwork → Gallery:** Add at least one gallery image, audio file or video.
+- **Artwork → Reviews & notes:** Write a review or note. Images in **Body** do not move it to Gallery.
+- **Artwork → Photography:** Add a photograph and its alt text.
+- **Settings → Categories:** Edit the available topics, research fields and publication types. Select related papers and reports by title in the entry forms.
+
+New entries start as drafts. Set **Status** to **published** when ready. Save writes local files only. Review `git status` and `git diff` before you commit and push. Run `npm run build` again to update `dist/`.
 
 Stop the editor with Ctrl-C. To switch projects, stop the first editor before starting the second. Reload the tab after every restart. Old tabs cannot save to a new session. If a file changed on disk, copy your unsaved text, reload the editor and reconcile the changes before saving again.
 
@@ -23,11 +43,17 @@ Choose a file in the editor. You do not need to type its path.
 
 | Editor field | Upload folder |
 | --- | --- |
-| Artwork → Gallery media file (images, audio or video) | `public/assets/art/` |
-| Photography → Photography image | `src/content/photography/uploads/` |
+| Artwork → Gallery → Gallery media file | `public/assets/art/` |
+| Artwork → Photography → Photography image | `src/content/photography/uploads/` |
 | Blog or Artwork → Body | `src/content/blog/uploads/` or `src/content/artwork/uploads/` |
 
-Body image browsing offers existing shared images from `public/assets/art/` (Global Assets) and section-local files in `uploads/` (Entry Assets). Saved Markdown references to `/assets/...` are adjusted for the configured Astro base path. Gallery media remains a bare filename relative to `public/assets/art/`; Photography keeps `./uploads/...` paths. The optional **Stock assets** tab in Body is intentional online use only: it enables Lorem Picsum and Wikimedia Commons (and their image hosts). Picsum images are saved as remote Markdown URLs (hotlinks), so they require an internet connection when displayed; use a local upload if the image must be stored in this repository. Commons images are downloaded locally. Gallery and Photography only offer local files. All other editing, browsing local files and saving remain offline; no remote scripts are loaded. The editor Content Security Policy permits only those providers’ required image/API origins.
+In **Body → Image**, choose a source:
+
+- **Entry Assets** lists uploads for this section. It starts empty until you upload a file.
+- **Global Assets** lists shared images in `public/assets/art/`.
+- **Stock Photos** requires internet access. Wikimedia Commons downloads a local copy. Lorem Picsum saves a web link that also requires internet access to display.
+
+Local editing works offline after installation. The Gallery media and Photography image fields accept local files only.
 
 Upload PNG, JPEG, GIF, WebP or AVIF images. The gallery also accepts MP3, OGG, MP4 and WebM files. Keep each save below 64 MiB after encoding (about 47 MiB of files). Rename files manually and update their references outside the editor.
 
