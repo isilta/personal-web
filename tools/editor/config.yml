@@ -374,6 +374,15 @@ collections:
         file: settings/pages.yaml
         format: yaml
         fields:
+          - label: 404 title
+            name: notFoundTitle
+            widget: string
+          - label: 404 note
+            name: notFoundNote
+            widget: text
+          - label: 404 home link
+            name: notFoundHome
+            widget: string
           - label: About
             name: about
             widget: text

@@ -39,6 +39,7 @@ jobs:
       - name: Check public output
         run: |
           test -s dist/index.html
+          test -s dist/404.html
           test -s dist/blog/index.html
           test -s dist/artwork/index.html
           grep -q '<channel>' dist/rss.xml
