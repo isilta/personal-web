@@ -6,10 +6,12 @@ Astro static site; no runtime service, database, remote fonts or analytics. Run 
 
 1. Clone the repository. Open a terminal in the project folder. Use Node 24 and run `npm ci` once.
 2. Run `npm run cms`. Open [the local editor](http://127.0.0.1:4179/) in desktop Chrome or Edge.
-3. Choose **Work with Local Repository**. Select the cloned folder that contains `package.json` and grant file access. Do not enter a GitHub token. Leave **Commit Changes to Git** off.
+3. On the first visit, choose **Work with Local Repository**. Select the project folder where you ran `npm run cms`. Grant file access. Do not enter a GitHub token. Leave **Commit Changes to Git** off.
 4. Choose **Blog**, **Artwork**, **Photography**, or **Settings**. Save your changes. New entries start as drafts. Set **Status** to **published** only when ready.
 5. In another terminal, run `npm run dev` to preview published entries. Drafts remain available in the editor only.
 6. Review `git status` and `git diff`. Check any new files, including media. Run `npm run build` before you commit. Commit only the files you intend to share. See [deployment](#deployment-and-path-base) before pushing.
+
+Reopen the same editor URL in the same browser profile. Sveltia automatically reopens the last folder if the browser still grants access. It cannot infer your terminal’s working directory. Before switching clones, sign out of Sveltia to forget the previous folder.
 
 The editor uses [Sveltia’s local workflow](https://sveltiacms.app/docs/workflows/local) and runs offline after installation. No CMS files go to the public site. Stop each process with Ctrl-C. Restart `npm run cms` after changing the editor configuration.
 

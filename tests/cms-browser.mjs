@@ -135,6 +135,8 @@ try {
   await save();
   output[sidecarPath] = await saved(sidecarPath);
   assert.deepEqual(JSON.parse(output[sidecarPath]).tags, ['ocean']);
+  // A fresh document has no picker stub. Sveltia must reopen the granted folder on its own.
+  await page.reload();
   await open('Photography', 'New Photography — published');
   await page.getByRole('button', { name: /Edit Metadata/ }).click();
   const reopenedMetadata = page.locator('[role="dialog"]');
