@@ -5,14 +5,18 @@ backend:
   branch: main
 media_folder: public/assets
 public_folder: /assets
+media_libraries:
+  default:
+    config:
+      metadata: true
 publish_mode: simple
 collections:
   - name: blog
     label: Blog
     folder: src/content/blog
     delete: false
-    media_folder: ''
-    public_folder: ''
+    media_folder: uploads
+    public_folder: ./uploads
     create: true
     extension: md
     format: frontmatter
@@ -72,8 +76,8 @@ collections:
     label: Artwork
     folder: src/content/artwork
     delete: false
-    media_folder: ''
-    public_folder: ''
+    media_folder: uploads
+    public_folder: ./uploads
     create: true
     extension: md
     format: frontmatter
@@ -141,11 +145,17 @@ collections:
         widget: list
         required: false
         fields:
-          - label: Local image path
+          - label: Gallery media file
             name: file
-            widget: string
-            hint: "Use a filename such as wave-mobile-light.webp from public/assets/art/. Do not include /assets/art/."
-            pattern: ['^(?!/|.*(?:^|/)\.\.(?:/|$))[^:\\]+$', 'Use a relative filename inside public/assets/art/.']
+            widget: file
+            media_folder: /public/assets/art
+            public_folder: ''
+            media_libraries:
+              default:
+                config:
+                  folders: [field]
+            choose_url: false
+            hint: "Choose or upload an image, audio, or video in public/assets/art/."
           - label: Alt text
             name: alt
             widget: string
@@ -175,10 +185,17 @@ collections:
       - label: Alt text
         name: alt
         widget: string
-      - label: Required local image path
+      - label: Photography image
         name: image
-        widget: string
-        hint: Put the image beside the Markdown in src/content/photography/ and enter ./image.webp.
+        widget: image
+        media_folder: uploads
+        public_folder: ./uploads
+        media_libraries:
+          default:
+            config:
+              folders: [field]
+        choose_url: false
+        hint: Choose or upload a local image in src/content/photography/uploads/. Existing relative content images remain supported.
       - label: Status
         name: status
         widget: select

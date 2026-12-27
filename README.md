@@ -13,7 +13,24 @@ Astro static site; no runtime service, database, remote fonts or analytics. Run 
 
 The editor uses [Sveltia’s local workflow](https://sveltiacms.app/docs/workflows/local) and runs offline after installation. No CMS files go to the public site. Stop each process with Ctrl-C. Restart `npm run cms` after changing the editor configuration.
 
-For gallery media, put files in `public/assets/art/` and enter the filename, e.g. `wave-mobile-light.webp`. For Photography, put the image beside its Markdown file and enter `./photo.webp`. Files in `public/` are public even if a draft references them. Do not put private media there.
+### Upload and tag images
+
+Choose a file in the editor. You do not need to type its path.
+
+| Editor field | Upload folder |
+| --- | --- |
+| Artwork → Gallery media file (images, audio or video) | `public/assets/art/` |
+| Photography → Photography image | `src/content/photography/uploads/` |
+| Blog or Artwork → Body | `src/content/blog/uploads/` or `src/content/artwork/uploads/` |
+
+**Do not upload private files to `public/`.** The build copies them even if the entry is a draft.
+
+1. Upload the image, fill in the entry’s alt text, then save the entry.
+2. Reopen the entry. Select **Edit Metadata** on the image.
+3. Enter a tag and select **Add Tag**. Select **Done**, then save the entry again.
+4. Commit the image, the Markdown file and the matching JSON file under `.sveltia/media/` together.
+
+Use tags to find images in the editor. Tags and other asset metadata do not appear on the website, but anyone with repository access can read them. The site uses the entry’s alt text.
 
 ## Editing the files directly
 
