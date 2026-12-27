@@ -23,6 +23,7 @@ profiles:
     name: Karolinska Institutet profile
     url: https://ki.se/en/people/isil-takan
     header: true
+    research: true
 portrait: isil-takan.png
 greeting: "Hi, I’m"
 templateCredit:

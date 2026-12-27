@@ -1,21 +1,33 @@
 about: |
-  I’m Işıl, a bioinformatician. My work often starts with a map: sometimes a map of the genome, sometimes a section of breast tissue. I want to know what changes when you look a little to the left or right.
+  I’m Işıl, a bioinformatician. I did my PhD at Dokuz Eylül University in İzmir, where I studied what cancer pathways have in common across species. In 2023 I joined Carsten Daub’s group at Karolinska Institutet.
 
-  This site brings together research, publications, writing and artwork.
+  My work often starts with a map. Sometimes it’s a map of the genome, sometimes it’s a section of breast tissue. I want to know what changes when you look a little to the left or right.
+aboutFrame: When I wrote about visiting a lab in Tokyo, I compared doing research to trying to work out the plot of a film from a single still. That’s also the sort of thing I like to think about at the cinema. What has the director left outside the frame?
+aboutReport: tokyo
+aboutReportLabel: visiting a lab in Tokyo
+cvQualification: PhD
+cvTitle: Curriculum vitae
 cvSummary: "I study gene regulation across tissues and the spatial organisation of breast tumours. My work combines transcriptomics, comparative genomics and cancer biology."
 cvExperienceLabel: Research experience
 cvExperience:
   - role: Postdoctoral researcher
     organization: Karolinska Institutet
-    description: Research on transcription start sites, enhancer activity and breast tissue.
+    description: Carsten O. Daub’s group, Stockholm. Department of Medicine, Huddinge since 2024. Previously in the Department of Biosciences and Nutrition. Mapped transcription start sites and enhancer activity with the DoGA consortium. Studying how the composition of cells and their gene activity vary across breast tissue.
     period: 2023 to present
+  - role: Research visit
+    organization: University of Tokyo
+    report: tokyo
+    description: Kenta Nakai’s laboratory, Institute of Medical Science. Discussions on how to identify regulatory elements in the canine genome.
+  - role: Visiting research assistant
+    organization: İzmir Biomedicine and Genome Center
+    description: Worked in the Pavlopoulou Lab during my PhD, using phylogenetic analysis and biological networks to study cancer across species.
 cvEducationLabel: Education
 cvMethodsLabel: Methods
 cvEducation:
   - degree: PhD
     institution: Dokuz Eylül University
     year: "2022"
-    description: İzmir Biomedicine and Genome Institute. Comparative analysis of cancer pathways across species.
+    description: İzmir Biomedicine and Genome Institute, Türkiye. Comparative analysis of cancer pathways across species.
 cvMethods: Spatial transcriptomics, CAGE data analysis, comparative genomics, phylogenetics, network analysis and text mining.
 cvPublicationsLabel: Selected publications
 contactText: "For questions about a paper or a possible collaboration, email is the easiest way to reach me."
@@ -29,7 +41,7 @@ blogArtworkLink: Browse Artwork
 blogSubscribeLabel: Subscribe
 blogFeedLabel: RSS feed
 artworkTitle: Artwork
-artworkIntro: A small collection of images, reviews and notes.
+artworkIntro: Images, experiments and notes on the books and films that stay with me.
 artworkGalleryLabel: Gallery
 artworkReviewsLabel: Reviews & notes
 artworkGalleryEmpty: No published artwork or photographs yet.

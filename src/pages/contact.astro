@@ -7,7 +7,7 @@ import { site, pages } from '../data';
   <div class="about contact-layout">
     <article class="story">
       <h2>Email</h2><p><a href={`mailto:${site.email}`}>{site.email}</a></p><p>{pages.contactText}</p>
-      <h2>Affiliations</h2>{site.affiliations.map((item) => <section><h3><a href={item.url}>{item.name}</a></h3>{item.label !== item.name && <p>{item.label}</p>}</section>)}
+      <h2>Affiliations</h2>{site.affiliations.map((item) => <p><a href={item.url}>{item.label}</a>{item.label !== item.name && <> · {item.name}</>}</p>)}
       <p class="location-note">{site.location.display}</p>
     </article>
     <aside class="rail"><section><h2>Profiles</h2>{site.profiles.map((profile) => <p><a href={profile.url}>{profile.label}</a></p>)}</section></aside>

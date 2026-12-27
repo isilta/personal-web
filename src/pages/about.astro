@@ -2,12 +2,25 @@
 import Shell from '../layouts/Shell.astro';
 import ProfileIdentity from '../components/ProfileIdentity.astro';
 import { site, pages } from '../data';
+import { getCollection } from 'astro:content';
+import { publishedBlog } from '../utils/published-blog';
+const base = import.meta.env.BASE_URL;
+const report = publishedBlog(await getCollection('blog'), base).find((post) => post.id === pages.aboutReport);
+const { aboutFrame, aboutReportLabel } = pages;
+const position = aboutReportLabel ? aboutFrame?.indexOf(aboutReportLabel) ?? -1 : -1;
 ---
 <Shell title="About" active="about">
   <header class="title"><h1>About <em>me</em></h1></header>
   <div class="about">
     <article class="story">
       {pages.about.split(/\n\s*\n/).map((paragraph) => <p>{paragraph}</p>)}
+      {aboutFrame && <>
+        <h2>A single frame</h2>
+        <p>{report && aboutReportLabel && position >= 0
+          ? <>{aboutFrame.slice(0, position)}<a href={report.href}>{aboutReportLabel}</a>{aboutFrame.slice(position + aboutReportLabel.length)}</>
+          : aboutFrame}</p>
+      </>}
+      <p>My <a href={`${base}blog/`}>blog</a> is for the stories behind the research and notes from everyday life. <a href={`${base}artwork/`}>Artwork</a> is where I keep images and write about films and books.</p>
     </article>
     <aside class="rail"><ProfileIdentity /><section><h2>Elsewhere</h2>{site.profiles.map((profile) => <p><a href={profile.url}>{profile.label}</a></p>)}</section><section><h2>Affiliations</h2>{site.affiliations.map((item) => <p><a href={item.url}>{item.name}</a></p>)}</section></aside>
   </div>

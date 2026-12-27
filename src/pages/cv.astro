@@ -1,11 +1,14 @@
 ---
 import Shell from '../layouts/Shell.astro';
 import { site, pages, publications } from '../data';
+import { getCollection } from 'astro:content';
+import { publishedBlog } from '../utils/published-blog';
+const reports = new Map(publishedBlog(await getCollection('blog'), import.meta.env.BASE_URL).map(post => [post.id, post.href]));
 ---
-<Shell title="CV" active="cv">
+<Shell title={pages.cvTitle} active="cv">
   <article class="cv">
     <header class="cvtop">
-      <div><h1>{site.name}</h1><p class="role">{site.role} · {site.location.display}</p></div>
+      <div><h1>{site.name}</h1><p class="role">{site.role}{pages.cvQualification && `, ${pages.cvQualification}`} <span>· {site.location.display}</span></p></div>
     </header>
     <div class="profilelinks">
       <a href={`mailto:${site.email}`}>{site.email}</a>
@@ -15,8 +18,8 @@ import { site, pages, publications } from '../data';
 
     <div class="row-title"><h2>{pages.cvExperienceLabel}</h2><hr /></div>
     {pages.cvExperience.map((experience) => <section>
-      <h3>{experience.role}{experience.period && <time>{experience.period}</time>}</h3>
-      <p><strong>{experience.organization}.</strong> {experience.description}</p>
+      <h3>{experience.role}, {experience.organization}{experience.period && <time>{experience.period}</time>}</h3>
+      <p>{experience.description}{experience.report && reports.has(experience.report) && <> <a href={reports.get(experience.report)}>Visit report</a></>}</p>
     </section>)}
 
     {pages.cvEducation?.length ? <>
@@ -35,7 +38,7 @@ import { site, pages, publications } from '../data';
     <div class="row-title"><h2>{pages.cvPublicationsLabel}</h2><hr /></div>
     {publications.map((publication) => <section class="cv-paper">
       <p>{publication.authors} ({publication.year}). <a href={`https://doi.org/${publication.doi}`}>{publication.title}</a>. <i>{publication.venue}</i>.</p>
-      <p class="published">DOI {publication.doi}</p>
+      <p class="published">{publication.type === 'Preprint' && <>Preprint · </>}DOI {publication.doi}</p>
     </section>)}
   </article>
 </Shell>
