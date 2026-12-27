@@ -82,7 +82,8 @@ h1 em:after{bottom:-5px;height:5px}
 .reel{position:relative;padding:30px 48px 19px;margin:36px -2px 25px;isolation:isolate;text-align:center}
 .reel:before{background-image:url(assets/frame.svg);z-index:-1}
 .reel>h2{position:absolute;top:5px;left:26px;background:var(--paper);padding:0 9px;transform:translateY(-52%) rotate(-1deg);font-size:25px}
-.slide h3{font:700 20px/1.25 Georgia,serif;letter-spacing:0}
+.slide{min-width:0;overflow-wrap:anywhere}
+.slide h3{font:700 20px/1.25 Georgia,serif;letter-spacing:0;overflow-wrap:anywhere}
 .tools,.tags,.entry time,.tiny{font:12px/1.4 var(--mono);color:var(--muted)}
 .slide .tools{margin-top:5px}
 .slide p{font-size:14px;line-height:1.5;margin:10px auto 8px;max-width:390px}
@@ -224,8 +225,8 @@ h1 em{display:inline-block}
 .viewer{display:block}
 .viewer .slide+.slide{margin-top:24px}
 /* Apply the shared cell only after carousel initialization succeeds. */
-.reel[data-enhanced] .viewer{display:grid}
-.reel[data-enhanced] .slide{grid-area:1/1;margin-top:0}
+.reel[data-enhanced] .viewer{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}
+.reel[data-enhanced] .slide{grid-area:1/1;margin-top:0;min-width:0}
 .out{display:inline-block;font:13px var(--mono);text-decoration:none}
 @media screen and (max-width:980px){
  .site{padding-inline:20px}
