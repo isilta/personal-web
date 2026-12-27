@@ -1,0 +1,16 @@
+---
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { site } from '../data';
+const base = import.meta.env.BASE_URL;
+const local = (path: string) => base + path.replace(/^\//, '');
+const hasPortrait = site.portrait && existsSync(join(process.cwd(), 'public/assets', site.portrait));
+const initials = site.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('');
+---
+<div class="identity">
+  <div class="face fallback">
+    <span aria-hidden="true">{initials}</span>
+    {hasPortrait && <img src={local(`/assets/${site.portrait}`)} alt="" width="360" height="360" />}
+  </div>
+  <div class="who"><b>{site.name}</b><div>{site.role}</div><div>{site.location.display}</div></div>
+</div>

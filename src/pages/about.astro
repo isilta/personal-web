@@ -1,5 +1,6 @@
 ---
 import Shell from '../layouts/Shell.astro';
+import ProfileIdentity from '../components/ProfileIdentity.astro';
 import { site, pages } from '../data';
 ---
 <Shell title="About" active="about">
@@ -10,6 +11,6 @@ import { site, pages } from '../data';
       {pages.about.split(/\n\s*\n/).map((paragraph) => <p>{paragraph}</p>)}
       <section id="site" class="reuse"><h2>About this site</h2><p>Design adapted from the Ink template. Site content and labels are maintained in editable YAML and Markdown files.</p></section>
     </article>
-    <aside class="rail"><div class="identity"><div class="face fallback" aria-label="Portrait unavailable"><span aria-hidden="true">{site.name.split(' ').map((part) => part[0]).join('')}</span></div><div class="who"><b>{site.name}</b><div>{site.role}</div><div>{site.location.display}</div></div></div><section><h2>Elsewhere</h2>{site.profiles.map((profile) => <p><a href={profile.url}>{profile.label}</a></p>)}</section><section><h2>Affiliations</h2>{site.affiliations.map((item) => <p><a href={item.url}>{item.name}</a></p>)}</section></aside>
+    <aside class="rail"><ProfileIdentity /><section><h2>Elsewhere</h2>{site.profiles.map((profile) => <p><a href={profile.url}>{profile.label}</a></p>)}</section><section><h2>Affiliations</h2>{site.affiliations.map((item) => <p><a href={item.url}>{item.name}</a></p>)}</section></aside>
   </div>
 </Shell>

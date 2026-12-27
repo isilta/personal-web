@@ -23,7 +23,7 @@ profiles:
     name: Karolinska Institutet profile
     url: https://ki.se/en/people/isil-takan
     header: true
-portrait: null
+portrait: isil-takan.png
 greeting: "Hi, I’m"
 badge:
   url: https://orcid.org/0000-0002-0269-6625

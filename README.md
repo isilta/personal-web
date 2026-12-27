@@ -45,7 +45,7 @@ Optional longer description.
 ```
 
 Blog `url` is optional and must be an HTTPS URL; external-only posts do not get local detail routes or sitemap entries. Artwork `media.file` is relative to `public/assets/` and cannot contain traversal. Use trusted, rights-cleared local media; while upstream SVG optimizer advisories remain, do not feed untrusted SVG or image files to the build.
-- Portrait is intentionally not copied because republication rights were not established. The homepage uses a neutral initials fallback. To use a rights-cleared local portrait, set `portrait: portrait.jpg` in site.yaml and place it in `public/assets/`; missing images fall back to initials. Never copy the unlicensed reference portrait.
+- `content/site.yaml` controls the profile portrait with `portrait: isil-takan.png`. Place the configured local filename in `public/assets/`; the supplied portrait is `public/assets/isil-takan.png`. Set `portrait: null` to show initials, and missing files or failed image requests also fall back to initials.
 
 To publish an item, review its facts and media rights, then set `status: published`. Review `content/site.yaml`, replace the ORCID/affiliation/email only when verified, and set `SITE_URL` to the final HTTPS origin before launch. RSS includes published Blog and Artwork entries (including externally linked Blog posts); without a configured site URL, static builds keep summaries and stable opaque IDs but cannot provide a standards-valid channel link or absolute links for local entries. Set `SITE_URL` before deployment/subscription. During local development, the feed uses the actual request origin.
 
