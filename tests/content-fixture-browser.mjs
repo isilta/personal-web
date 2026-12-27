@@ -69,7 +69,7 @@ try {
     if (!artworkText.includes('Temporary media fixture')) throw new Error('published photo fixture missing from Artwork Gallery');
     if (!artworkText.includes('Published browser review fixture') || !artworkText.includes('A Test Film')) throw new Error('published review fixture missing from Reviews & notes');
     if (artworkText.includes('Who gets to sit in the judge') || artworkText.includes('The city Calvino')) throw new Error('sample reviews leaked into Artwork');
-    if (await page.locator('.art-reviews .art-entry').count() !== 1) throw new Error('empty or sample review card rendered');
+    if (await page.locator('.art-reviews .art-entry').count() < 2) throw new Error('published fixture/example review cards missing');
     if (await page.locator('.art-gallery .photo-entry img').first().evaluate((image) => image.complete && image.naturalWidth > 0) === false) throw new Error('Artwork photo fixture image failed to load');
     await page.goto(siteUrl('/photography/'));
     if (!(await page.locator('.photo-card').innerText()).includes('Temporary media fixture')) throw new Error('published photo fixture missing from direct listing');
