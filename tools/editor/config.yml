@@ -1,0 +1,592 @@
+backend:
+  name: github
+  # Sveltia requires a backend identifier even when using a local folder.
+  repo: local/isiltakan
+  branch: main
+media_folder: public/assets
+public_folder: /assets
+publish_mode: simple
+collections:
+  - name: blog
+    label: Blog
+    folder: src/content/blog
+    delete: false
+    media_folder: ''
+    public_folder: ''
+    create: true
+    extension: md
+    format: frontmatter
+    slug: "{{slug}}"
+    summary: "{{title}} — {{status}}"
+    fields:
+      - label: Title
+        name: title
+        widget: string
+      - label: Topic
+        name: topic
+        widget: string
+      - label: Summary
+        name: summary
+        widget: text
+      - label: Status
+        name: status
+        widget: select
+        default: draft
+        options:
+          - draft
+          - sample
+          - published
+      - label: Date
+        name: date
+        widget: string
+        required: false
+        hint: Optional ISO date or timestamp. Stored as text without conversion.
+      - label: Order
+        name: order
+        widget: number
+        default: 100
+        value_type: int
+      - label: Source URL
+        name: url
+        widget: string
+        required: false
+        hint: Only for an external post. This replaces the local article link.
+        pattern: ['^https://[^\s]+$', 'Use an absolute HTTPS URL.']
+      - label: Paper ID
+        name: paper
+        widget: string
+        required: false
+      - label: Source label
+        name: sourceLabel
+        widget: string
+        required: false
+      - label: Read label
+        name: readLabel
+        widget: string
+        required: false
+      - label: Body
+        name: body
+        widget: markdown
+        required: false
+  - name: artwork
+    label: Artwork
+    folder: src/content/artwork
+    delete: false
+    media_folder: ''
+    public_folder: ''
+    create: true
+    extension: md
+    format: frontmatter
+    slug: "{{slug}}"
+    summary: "{{title}} — {{status}}"
+    fields:
+      - label: Title
+        name: title
+        widget: string
+      - label: Topic
+        name: topic
+        widget: string
+      - label: Summary
+        name: summary
+        widget: text
+      - label: Status
+        name: status
+        widget: select
+        default: draft
+        options:
+          - draft
+          - sample
+          - published
+      - label: Date
+        name: date
+        widget: string
+        required: false
+        hint: Optional ISO date or timestamp. Stored as text without conversion.
+      - label: Order
+        name: order
+        widget: number
+        default: 100
+        value_type: int
+      - label: Paper ID
+        name: paper
+        widget: string
+        required: false
+      - label: Review
+        name: review
+        widget: object
+        required: false
+        fields:
+          - label: Kind
+            name: kind
+            widget: select
+            options:
+              - film
+              - book
+              - essay
+              - other
+          - label: Work
+            name: work
+            widget: string
+            required: false
+          - label: Credit
+            name: credit
+            widget: string
+            required: false
+          - label: Label
+            name: label
+            widget: string
+            required: false
+      - label: Media
+        name: media
+        widget: list
+        required: false
+        fields:
+          - label: Local image path
+            name: file
+            widget: string
+            hint: "Use a filename such as wave-mobile-light.webp from public/assets/art/. Do not include /assets/art/."
+            pattern: ['^(?!/|.*(?:^|/)\.\.(?:/|$))[^:\\]+$', 'Use a relative filename inside public/assets/art/.']
+          - label: Alt text
+            name: alt
+            widget: string
+          - label: Label
+            name: label
+            widget: string
+            required: false
+      - label: Body
+        name: body
+        widget: markdown
+        required: false
+  - name: photography
+    label: Photography
+    folder: src/content/photography
+    delete: false
+    media_folder: ''
+    public_folder: ''
+    create: true
+    extension: md
+    format: frontmatter
+    slug: "{{slug}}"
+    summary: "{{title}} — {{status}}"
+    fields:
+      - label: Title
+        name: title
+        widget: string
+      - label: Alt text
+        name: alt
+        widget: string
+      - label: Required local image path
+        name: image
+        widget: string
+        hint: Put the image beside the Markdown in src/content/photography/ and enter ./image.webp.
+      - label: Status
+        name: status
+        widget: select
+        default: draft
+        options:
+          - draft
+          - published
+      - label: Caption
+        name: caption
+        widget: text
+        required: false
+      - label: Credit
+        name: credit
+        widget: string
+        required: false
+      - label: Date
+        name: date
+        widget: string
+        required: false
+        hint: Optional ISO date or timestamp. Stored as text without conversion.
+      - label: Location
+        name: location
+        widget: string
+        required: false
+      - label: Focal point
+        name: focalPoint
+        widget: string
+        default: 50% 50%
+      - label: Body
+        name: body
+        widget: markdown
+        required: false
+  - name: settings
+    label: Settings
+    files:
+      - name: site
+        label: Site settings
+        file: settings/site.yaml
+        format: yaml
+        fields:
+          - label: Name
+            name: name
+            widget: string
+          - label: Role
+            name: role
+            widget: string
+          - label: Location
+            name: location
+            widget: object
+            fields:
+              - label: City
+                name: city
+                widget: string
+              - label: Display
+                name: display
+                widget: string
+              - label: Time zone
+                name: timeZone
+                widget: string
+              - label: Clock label
+                name: clockLabel
+                widget: string
+          - label: Email
+            name: email
+            widget: string
+          - label: Greeting
+            name: greeting
+            widget: string
+          - label: Introduction
+            name: intro
+            widget: text
+          - label: Current interests
+            name: currentInterests
+            widget: list
+            fields:
+              - label: Text
+                name: text
+                widget: string
+              - label: Link
+                name: href
+                widget: string
+          - label: Navigation
+            name: navigation
+            widget: list
+            fields:
+              - label: Label
+                name: label
+                widget: string
+              - label: Short label
+                name: shortLabel
+                widget: string
+                required: false
+              - label: Path
+                name: path
+                widget: string
+              - label: Icon
+                name: icon
+                widget: string
+              - label: Active paths
+                name: activePaths
+                widget: list
+                required: false
+          - label: Profiles
+            name: profiles
+            widget: list
+            fields:
+              - label: Label
+                name: label
+                widget: string
+              - label: Name
+                name: name
+                widget: string
+              - label: URL
+                name: url
+                widget: string
+              - label: Header
+                name: header
+                widget: boolean
+                required: false
+              - label: Research
+                name: research
+                widget: boolean
+                required: false
+              - label: Icon
+                name: icon
+                widget: string
+                required: false
+          - label: Affiliations
+            name: affiliations
+            widget: list
+            fields:
+              - label: Label
+                name: label
+                widget: string
+              - label: Name
+                name: name
+                widget: string
+              - label: URL
+                name: url
+                widget: string
+          - label: Portrait
+            name: portrait
+            widget: string
+          - label: Labels
+            name: labels
+            widget: object
+            fields:
+              - label: Research
+                name: research
+                widget: string
+              - label: Latest post
+                name: latestPost
+                widget: string
+              - label: Currently
+                name: currently
+                widget: string
+              - label: Artwork
+                name: artwork
+                widget: string
+          - label: Footer
+            name: footer
+            widget: text
+          - label: Template credit
+            name: templateCredit
+            widget: object
+            required: false
+            fields:
+              - label: Label
+                name: label
+                widget: string
+              - label: URL
+                name: url
+                widget: string
+      - name: pages
+        label: Page copy
+        file: settings/pages.yaml
+        format: yaml
+        fields:
+          - label: About
+            name: about
+            widget: text
+          - label: About frame
+            name: aboutFrame
+            widget: text
+            required: false
+          - label: About report ID
+            name: aboutReport
+            widget: string
+            required: false
+          - label: About report label
+            name: aboutReportLabel
+            widget: string
+            required: false
+          - label: CV qualification
+            name: cvQualification
+            widget: string
+            required: false
+          - label: CV title
+            name: cvTitle
+            widget: string
+            required: false
+          - label: CV summary
+            name: cvSummary
+            widget: text
+          - label: CV experience label
+            name: cvExperienceLabel
+            widget: string
+          - label: CV experience
+            name: cvExperience
+            widget: list
+            min: 1
+            fields:
+              - label: Role
+                name: role
+                widget: string
+              - label: Organization
+                name: organization
+                widget: string
+              - label: Description
+                name: description
+                widget: text
+              - label: Period
+                name: period
+                widget: string
+                required: false
+              - label: Report
+                name: report
+                widget: string
+                required: false
+          - label: CV education label
+            name: cvEducationLabel
+            widget: string
+            required: false
+          - label: CV education
+            name: cvEducation
+            widget: list
+            required: false
+            fields:
+              - label: Degree
+                name: degree
+                widget: string
+              - label: Institution
+                name: institution
+                widget: string
+              - label: Year
+                name: year
+                widget: string
+                required: false
+              - label: Description
+                name: description
+                widget: text
+                required: false
+          - label: CV methods label
+            name: cvMethodsLabel
+            widget: string
+            required: false
+          - label: CV methods
+            name: cvMethods
+            widget: text
+            required: false
+          - label: CV publications label
+            name: cvPublicationsLabel
+            widget: string
+          - label: Contact text
+            name: contactText
+            widget: text
+          - label: Blog title
+            name: blogTitle
+            widget: string
+            required: false
+          - label: Blog introduction
+            name: blogIntro
+            widget: text
+            required: false
+          - label: Blog empty
+            name: blogEmpty
+            widget: string
+            required: false
+          - label: Blog endnote
+            name: blogEndnote
+            widget: string
+            required: false
+          - label: Blog archive label
+            name: blogArchiveLabel
+            widget: string
+            required: false
+          - label: Blog artwork label
+            name: blogArtworkLabel
+            widget: string
+            required: false
+          - label: Blog artwork link
+            name: blogArtworkLink
+            widget: string
+            required: false
+          - label: Blog subscribe label
+            name: blogSubscribeLabel
+            widget: string
+            required: false
+          - label: Blog feed label
+            name: blogFeedLabel
+            widget: string
+            required: false
+          - label: Artwork title
+            name: artworkTitle
+            widget: string
+            required: false
+          - label: Artwork introduction
+            name: artworkIntro
+            widget: text
+            required: false
+          - label: Artwork gallery label
+            name: artworkGalleryLabel
+            widget: string
+            required: false
+          - label: Artwork reviews label
+            name: artworkReviewsLabel
+            widget: string
+            required: false
+          - label: Artwork gallery empty
+            name: artworkGalleryEmpty
+            widget: string
+            required: false
+          - label: Artwork reviews empty
+            name: artworkReviewsEmpty
+            widget: string
+            required: false
+      - name: research
+        label: Research entries
+        file: settings/research.yaml
+        format: yaml
+        fields:
+          - label: Research entries
+            name: researchEntries
+            widget: list
+            root: true
+            fields:
+              - label: ID
+                name: id
+                widget: string
+              - label: Title
+                name: title
+                widget: string
+              - label: Field
+                name: field
+                widget: string
+              - label: Methods
+                name: methods
+                widget: string
+              - label: Icon
+                name: icon
+                widget: string
+              - label: Intro
+                name: intro
+                widget: text
+              - label: Detail
+                name: detail
+                widget: text
+              - label: Note
+                name: note
+                widget: string
+                required: false
+              - label: Paper ID
+                name: paper
+                widget: string
+                required: false
+      - name: publications
+        label: Publications
+        file: settings/publications.yaml
+        format: yaml
+        fields:
+          - label: Publications
+            name: publicationEntries
+            widget: list
+            root: true
+            fields:
+              - label: ID
+                name: id
+                widget: string
+              - label: Type
+                name: type
+                widget: string
+              - label: Year
+                name: year
+                widget: number
+                value_type: int
+              - label: Venue
+                name: venue
+                widget: string
+              - label: Authors
+                name: authors
+                widget: string
+              - label: Title
+                name: title
+                widget: text
+              - label: Summary
+                name: summary
+                widget: text
+              - label: DOI
+                name: doi
+                widget: string
+              - label: Code URL
+                name: code
+                widget: string
+                required: false
+              - label: Data URL
+                name: data
+                widget: string
+                required: false
+output:
+  omit_empty_optional_fields: true
+  unset_optional_fields: true

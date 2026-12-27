@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:; img-src 'self' blob: data:; media-src 'self' blob: data:; font-src 'self' data:; object-src 'none'; form-action 'none'">
+    <title>Local content editor</title>
+  </head>
+  <body>
+    <script type="module">
+      import CMS from '@sveltia/cms';
+      import YAML from 'yaml';
+      import configText from './config.yml?raw';
+      CMS.init({ config: { ...YAML.parse(configText), load_config_file: false } });
+    </script>
+  </body>
+</html>

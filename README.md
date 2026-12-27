@@ -2,7 +2,20 @@
 
 Astro static site; no runtime service, database, remote fonts or analytics. Run on Node 24 (minimum Node 22.23.4 required by Astro 7) with `npm ci`, `npm run check`, `npm test`, `npm run build`, then `npm run dev` for local preview.
 
-## Editing
+## Edit in the browser
+
+1. Clone the repository. Open a terminal in the project folder. Use Node 24 and run `npm ci` once.
+2. Run `npm run cms`. Open [the local editor](http://127.0.0.1:4179/) in desktop Chrome or Edge.
+3. Choose **Work with Local Repository**. Select the cloned folder that contains `package.json` and grant file access. Do not enter a GitHub token. Leave **Commit Changes to Git** off.
+4. Choose **Blog**, **Artwork**, **Photography**, or **Settings**. Save your changes. New entries start as drafts. Set **Status** to **published** only when ready.
+5. In another terminal, run `npm run dev` to preview published entries. Drafts remain available in the editor only.
+6. Review `git status` and `git diff`. Check any new files, including media. Run `npm run build` before you commit. Commit only the files you intend to share. See [deployment](#deployment-and-path-base) before pushing.
+
+The editor uses [Sveltia’s local workflow](https://sveltiacms.app/docs/workflows/local) and runs offline after installation. No CMS files go to the public site. Stop each process with Ctrl-C. Restart `npm run cms` after changing the editor configuration.
+
+For gallery media, put files in `public/assets/art/` and enter the filename, e.g. `wave-mobile-light.webp`. For Photography, put the image beside its Markdown file and enter `./photo.webp`. Files in `public/` are public even if a draft references them. Do not put private media there.
+
+## Editing the files directly
 
 - `settings/site.yaml`: name, role, affiliations, profile links, location and IANA time zone, greeting, editable template credit, section labels, navigation labels and icon names, intro, interests and footer. Nav icons are independent from labels (for example `{ label: Work, path: /research/, icon: research }`); supported icon names are validated. Use `affiliations` as generic `{label,name,url}` records; configured profile/affiliation URLs must be HTTPS. `email` is separately validated. Invalid fields and time zones fail the build with the source YAML path and field name; use a valid IANA name, e.g. `Europe/Helsinki`. YAML schemas also validate required page/research/publication fields and research-to-publication references.
 - `settings/pages.yaml`: about/CV/contact text, CV section labels and experience records, plus Artwork title, introduction, Gallery/Reviews & notes labels and empty states. Edit `cvExperience` (each item has `role`, `organization`, and `description`) rather than editing the Astro template.
@@ -47,11 +60,18 @@ Optional longer description.
 Blog and Artwork `date` metadata is optional and must be a real ISO date or timestamp. Undated Blog posts follow dated entries using `order` then stable ID; homepage and RSS use the same chronology. Artwork and Blog manual order remains available for entries without dates. No dates are filled in automatically. Blog `url` is optional and must be an HTTPS URL; external-only posts do not get local detail routes or sitemap entries. Artwork `media.file` is relative to `public/assets/art/` and cannot contain traversal. Use trusted, rights-cleared local media; while upstream SVG optimizer advisories remain, do not feed untrusted SVG or image files to the build.
 - `settings/site.yaml` controls the profile portrait with `portrait: isil-takan.png`. Place the configured local filename in `public/assets/`; the supplied portrait is `public/assets/isil-takan.png`. Set `portrait: null` to show initials, and missing files or failed image requests also fall back to initials.
 
-To publish an item, review its facts and media rights, then set `status: published`. Review `settings/site.yaml`, replace the ORCID/affiliation/email only when verified, and set `SITE_URL` to the final HTTPS origin before launch. RSS includes published Blog and Artwork entries (including externally linked Blog posts); without a configured site URL, static builds keep summaries and stable opaque IDs but cannot provide a standards-valid channel link or absolute links for local entries. Set `SITE_URL` before deployment/subscription. During local development, the feed uses the actual request origin.
+To publish an item, review its facts and media rights, then set `status: published`. Review `settings/site.yaml`, replace the ORCID/affiliation/email only when verified, and confirm the final HTTPS origin before launch. The Pages workflow sets `SITE_URL` automatically. RSS includes published Blog and Artwork entries (including externally linked Blog posts); without a configured site URL, static builds keep summaries and stable opaque IDs but cannot provide a standards-valid channel link or absolute links for local entries. Set `SITE_URL` before deployment/subscription. During local development, the feed uses the actual request origin.
 
 ## Deployment and path base
 
-Netlify uses `netlify.toml` and the default root base. GitHub Pages workflow reads repository Variables `SITE_URL` (real HTTPS origin) and `ASTRO_BASE` (path including leading/trailing slash). Defaults use `/` for an account-site repository and `/<repo>/` otherwise. Set `/` for a custom domain or account site. Netlify uses its root base; set `SITE_URL` and `ASTRO_BASE=/` in the Netlify environment when canonical, RSS and sitemap absolute links are wanted. For local subpath validation use `SITE_URL=https://example.test ASTRO_BASE=/isiltakan/ npm run build`. Without `SITE_URL`, no canonical origin or absolute sitemap/feed links are fabricated; the static build warns that `SITE_URL` is needed for a subscribable production feed, while robots still advertises the base-aware sitemap path. Inspect `dist/` before deployment. Font licences are alongside bundled fonts in `public/assets/`.
+Netlify uses `netlify.toml` and the default root base. For GitHub Pages:
+
+1. Check who can read the repository. A public repository exposes draft source files even when Astro excludes them from the website. Do not push private material to a public repository.
+2. On GitHub, select **Settings → Pages → Build and deployment → Source → GitHub Actions**.
+3. Push reviewed changes to `main`, or run **Check and publish Astro** manually on `main`. Pull requests run checks and a static build without deployment permissions.
+4. Check the deployment URL in Actions. The workflow reads the actual origin and base path from Pages, including project paths and custom domains. To override them, set repository variables `SITE_URL` (HTTPS origin only) and `ASTRO_BASE` (for example `/isiltakan/` or `/`).
+
+Only the contents of `dist/` go to Pages. The editor runs separately. Netlify uses its root base; set `SITE_URL` and `ASTRO_BASE=/` in the Netlify environment when canonical, RSS and sitemap absolute links are wanted. For local subpath validation use `SITE_URL=https://example.test ASTRO_BASE=/isiltakan/ npm run build`. Without `SITE_URL`, no canonical origin or absolute sitemap/feed links are fabricated; the static build warns that `SITE_URL` is needed for a subscribable production feed, while robots still advertises the base-aware sitemap path. Inspect `dist/` before deployment. Font licences are alongside bundled fonts in `public/assets/`.
 
 ## Prelaunch
 
@@ -60,3 +80,6 @@ Get approval for bio, CV, affiliation, email and all publication details; confir
 ## Design credit
 
 Adapted from the user-supplied local Ink reference design and assets. The supplied Biz Fineliner font is bundled locally for the Ink heading/navigation lettering; the footer credit links to Gökay at https://gokay.biz/. This attribution makes no additional licence claim. Bundled Caveat and DM Mono include their OFL licence text. The photo example is explicitly marked as an AI illustration.
+## Editor verification
+
+Run `npx playwright install chromium` once, then `npm run test:cms`. This test edits a disposable browser filesystem, installs the locked dependencies in a temporary project and builds the saved files under `/isiltakan/`. It does not open your clone for writing.

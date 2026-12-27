@@ -7,6 +7,11 @@ test('private reference directory is not copied into build',()=>assert.equal(fs.
 test('photo collection metadata validates and private example stays private',()=>{assert(fs.existsSync('src/content/photography/example.md'));assert(!fs.existsSync('dist/photography/example/'))});
 test('content validation and root/subpath route integration', { timeout: 180000 }, () => {
  const siteFile='settings/site.yaml', pagesFile='settings/pages.yaml', photoFile='src/content/photography/test-published.md', draftFile='src/content/photography/test-draft.md', blogFile='src/content/blog/test-local.md';
+ const createdFiles = new Set();
+ const writeFixture = (file, text) => {
+   fs.writeFileSync(file, text, { flag: 'wx' });
+   createdFiles.add(file);
+ };
  const originals=new Map([siteFile,pagesFile].map(file=>[file,fs.readFileSync(file,'utf8')]));
  const withPortrait=(source,value)=>source.replace(/^portrait:.*$/m,`portrait: ${value}`);
  const build=(base='/',site='https://example.test')=>spawnSync('npm',['run','build'],{encoding:'utf8',env:{...process.env,ASTRO_BASE:base,SITE_URL:site}});
@@ -35,9 +40,9 @@ test('content validation and root/subpath route integration', { timeout: 180000 
   assert.match(fs.readFileSync('dist/cv/index.html','utf8'),/canonical[^>]+https:\/\/example\.test\/isiltakan\/cv\//);
   fs.writeFileSync(siteFile,withPortrait(originals.get(siteFile).replace('city: Stockholm','city: Helsinki').replace('display: Stockholm, Sweden','display: Helsinki, Finland').replace('timeZone: Europe/Stockholm','timeZone: Europe/Helsinki').replace('label: ORCID','label: Custom profile'),'portrait.jpg'));
   fs.writeFileSync(pagesFile,originals.get(pagesFile).replace('Research experience','Research appointments').replace('Postdoctoral researcher','Research fellow'));
-  fs.writeFileSync(photoFile,'---\ntitle: Fixture photo\nalt: Fixture landscape\nimage: ./reference-illustration.webp\nstatus: published\n---\n');
-  fs.writeFileSync(draftFile,'---\ntitle: Fixture draft\nalt: Draft landscape\nimage: ./reference-illustration.webp\nstatus: draft\n---\n');
-  fs.writeFileSync(blogFile,'---\ntitle: Fixture & <local> post\ntopic: Test\nsummary: Published local route & fixture <summary>.\nstatus: published\ndate: 2024-01-02T03:04:05Z\n---\nFixture.\n');
+  writeFixture(photoFile,'---\ntitle: Fixture photo\nalt: Fixture landscape\nimage: ./reference-illustration.webp\nstatus: published\n---\n');
+  writeFixture(draftFile,'---\ntitle: Fixture draft\nalt: Draft landscape\nimage: ./reference-illustration.webp\nstatus: draft\n---\n');
+  writeFixture(blogFile,'---\ntitle: Fixture & <local> post\ntopic: Test\nsummary: Published local route & fixture <summary>.\nstatus: published\ndate: 2024-01-02T03:04:05Z\n---\nFixture.\n');
   succeeds('/','https://example.test');
   const html=fs.readFileSync('dist/cv/index.html','utf8'); assert.match(html,/Research appointments/); assert.match(html,/Research fellow/); const home=fs.readFileSync('dist/index.html','utf8'); assert.match(home,/Helsinki/); assert.equal((home.match(/Custom profile/g)||[]).length,2);
   sitemap=fs.readFileSync('dist/sitemap.xml','utf8'); assert.match(sitemap,/photography\/test-published/); assert.match(sitemap,/blog\/test-local/); assert.doesNotMatch(sitemap,/test-draft/); const feedFixture=fs.readFileSync('dist/rss.xml','utf8'); assert.match(feedFixture,/Fixture &amp; &lt;local&gt; post/); assert.match(feedFixture,/Published local route &amp; fixture &lt;summary&gt;\./); assert.match(feedFixture,/Tue, 02 Jan 2024 03:04:05 GMT/); const photoHtml=fs.readFileSync('dist/photography/test-published/index.html','utf8'); assert.match(photoHtml,/Fixture photo/); assert.match(photoHtml,/_astro\//);
@@ -60,7 +65,7 @@ test('content validation and root/subpath route integration', { timeout: 180000 
   finally { fs.writeFileSync(researchFile,research); }
  } finally {
   for(const [file,text] of originals)fs.writeFileSync(file,text);
-  for(const file of [photoFile,draftFile,blogFile])fs.rmSync(file,{force:true});
+  for(const file of createdFiles)fs.rmSync(file,{force:true});
   const result=build('/',''); assert.equal(result.status,0,result.stdout+'\n'+result.stderr);
  }
  assert(fs.existsSync('src/content/photography/example.md')); assert.doesNotMatch(fs.readFileSync('dist/sitemap.xml','utf8'),/test-published|test-local/); const unconfiguredRss=fs.readFileSync('dist/rss.xml','utf8'); assert.match(unconfiguredRss,/Demo content showing one way/); assert.match(unconfiguredRss,/<guid isPermaLink="false">blog:example-research-note<\/guid>/); assert.doesNotMatch(unconfiguredRss,/localhost|127\.0\.0\.1|test-local/);

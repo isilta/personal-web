@@ -1,1 +1,1 @@
-{"extends":"astro/tsconfigs/strict","exclude":["references"]}
+{"extends":"astro/tsconfigs/strict","exclude":["references","dist","tools/editor/dist"]}
