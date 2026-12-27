@@ -10,14 +10,22 @@ import YAML from 'yaml';
 
 // Sveltia must use the temporary project on disk, even in a fresh browser profile.
 const source = {};
-for (const name of ['site', 'pages', 'research', 'publications']) {
+for (const name of ['site', 'pages', 'research', 'publications', 'categories']) {
   source[`settings/${name}.yaml`] = await readFile(`settings/${name}.yaml`, 'utf8');
 }
-const common = { topic: 'Testing', summary: 'Original summary', date: '2025-03-04T12:34:56.789Z', order: 12 };
+const fixturePublications = YAML.parse(source['settings/publications.yaml']);
+for (let index = 0; index < 12; index++) fixturePublications.push({
+  ...fixturePublications[0], id: `cms-search-fixture-${index + 1}`, year: 2020 + index,
+  title: `Temporary CMS search fixture ${index + 1}`,
+});
+source['settings/publications.yaml'] = YAML.stringify(fixturePublications);
+const common = { topic: 'Paper notes', summary: 'Original summary', date: '2025-03-04T12:34:56.789Z', order: 12 };
 const seeded = {
-  'blog/editor-report': { ...common, title: 'Existing report', status: 'published', paper: 'doga', editorial: 'Preserve me' },
-  'artwork/editor-work': { ...common, title: 'Existing work', status: 'published', media: [{ file: 'wave-mobile-light.webp', alt: 'Test wave', label: 'Day' }] },
-  'artwork/editor-review': { ...common, title: 'Existing review', status: 'sample', review: { kind: 'book', work: 'Test book', credit: 'Editor', label: 'Review' } },
+  'blog/editor-report': { ...common, written: '2024-01-02', updated: '2025-03-05', title: 'Existing report', status: 'published', paper: 'doga', editorial: 'Preserve me' },
+  'blog/baseline': { ...common, topic: 'Spatial biology', title: 'Draft baseline', status: 'draft' },
+  'blog/tokyo': { ...common, topic: 'Lab visit', title: 'Tokyo report', status: 'published' },
+  'artwork/editor-work': { ...common, topic: 'AI illustration', title: 'Existing work', status: 'published', media: [{ file: 'wave-mobile-light.webp', alt: 'Test wave', label: 'Day' }] },
+  'artwork/editor-review': { ...common, topic: 'Book review', title: 'Existing review', status: 'sample', review: { kind: 'book', work: 'Test book', credit: 'Editor', label: 'Review' } },
   'photography/editor-photo': { title: 'Existing photo', status: 'draft', alt: 'Photo alt', image: './reference-illustration.webp', credit: 'Editor', location: 'Local', focalPoint: '20% 40%' },
 };
 const body = '## Original heading\n\nRetain this **Markdown**.';
@@ -60,19 +68,20 @@ try {
   await page.getByRole('tree', { name: 'Collection List' }).getByText('Blog', { exact: true }).waitFor();
   const field = label => page.getByLabel(label, { exact: true }).first();
   const open = async (group, title) => {
-    await page.getByText(group, { exact: true }).first().click();
+    await page.getByRole('tree', { name: 'Collection List' }).getByText(group, { exact: true }).click();
     await page.getByText(title, { exact: true }).first().click();
   };
   const save = async () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await page.waitForURL(/#\/collections\/[^/]+$/);
+    try { await page.waitForURL(/#\/collections\/[^/]+$/); }
+    catch (error) { throw new Error(`Save did not return to collection list: ${await page.locator('#workspace-error').textContent().catch(() => '')}; ${await page.locator('body').innerText().then(text => text.slice(-1200))}`, { cause: error }); }
   };
   const saved = path => readFile(join(project, path), 'utf8');
   const savedBytes = async path => Array.from(await readFile(join(project, path)));
   const output = {};
   for (const [label, fields] of Object.entries({
-    Blog: { Topic: 'Testing', Summary: 'Draft post' },
-    Artwork: { Topic: 'Testing', Summary: 'Draft artwork', Status: 'published' },
+    Blog: { Topic: 'Paper notes', Summary: 'Draft post', Publication: 'The DoGA Consortium Atlas' },
+    Artwork: { Topic: 'AI illustration', Summary: 'Draft artwork', Status: 'published' },
     Photography: { 'Alt text': 'New photo', Status: 'published' },
   })) {
     await open(label, 'New');
@@ -80,7 +89,22 @@ try {
     assert.ok(await page.getByRole('radio', { name: 'draft', exact: true }).isChecked());
     for (const [name, value] of Object.entries(fields)) {
       if (name === 'Status') await page.getByRole('radio', { name: value, exact: true }).click();
-      else await field(name).fill(value);
+      else if (name === 'Topic') {
+        await field(name).click();
+        await page.getByText(value, { exact: true }).last().click();
+      } else if (name === 'Publication') {
+        const relation = page.locator('section[data-field-type="relation"]').filter({ hasText: name }).last();
+        await relation.getByRole('button', { name: 'Set Value' }).click();
+        await field(name).click();
+        await page.getByText(/DoGA Consortium Atlas/, { exact: false }).last().waitFor({ state: 'visible' });
+        const options = page.getByRole('option');
+        const unrelated = options.filter({ hasText: 'Temporary CMS search fixture' }).first();
+        await unrelated.waitFor({ state: 'visible' });
+        await page.getByRole('searchbox', { name: 'Filter Options' }).fill('enhancers');
+        await unrelated.waitFor({ state: 'hidden' });
+        const matchingOption = options.filter({ hasText: value });
+        await matchingOption.click();
+      } else await field(name).fill(value);
     }
     if (label === 'Artwork') {
       const mediaList = page.locator('section[data-field-type="list"]').first();
@@ -114,7 +138,12 @@ try {
       const artworkBytes = await savedBytes('public/assets/art/new-art.png');
       assert.deepEqual(Buffer.from(artworkBytes), png);
       output['public/assets/art/new-art.png'] = Buffer.from(artworkBytes);
-    } else assert.match(output[path], /^status: draft$/m);
+    } else {
+      assert.match(output[path], /^status: draft$/m);
+      const metadata = YAML.parse(output[path].split(/^---\s*$/m)[1]);
+      assert.equal(metadata.paper, 'doga');
+      assert.equal(metadata.topic, 'Paper notes');
+    }
   }
   await open('Photography', 'New Photography — published');
   await page.getByRole('button', { name: /Edit Metadata/ }).click();
@@ -163,16 +192,69 @@ try {
   ]) {
     await open('Settings', title);
     await field(label).fill(`Edited ${id}`);
+    if (id === 'pages') {
+      await field('About report').click();
+      await page.getByText('Existing report — published', { exact: true }).last().waitFor({ state: 'visible' });
+      await page.getByText('Existing report — published', { exact: true }).last().click();
+    }
     await save();
+    if (id === 'pages') {
+      await open('Settings', 'Page copy');
+      await page.getByText('Existing report — published', { exact: true }).last().waitFor({ state: 'visible' });
+      await field('About report label').fill('Saved slug round-trip');
+      await save();
+    }
     const path = `settings/${id}.yaml`;
     output[path] = await saved(path);
     const expected = YAML.parse(source[path]);
     (Array.isArray(expected) ? expected[0] : expected)[key] = `Edited ${id}`;
+    if (id === 'pages') {
+      (Array.isArray(expected) ? expected[0] : expected).aboutReport = 'editor-report';
+      (Array.isArray(expected) ? expected[0] : expected).aboutReportLabel = 'Saved slug round-trip';
+    }
     const actual = YAML.parse(output[path]);
     assert.deepEqual(actual, expected);
   }
-  // An external edit must survive a stale save, with a visible message and no silent success.
+  // Create an external-only post with explicit independent dates and no Markdown body.
+  await open('Blog', 'New');
+  await field('Title').fill('External link fixture');
+  await field('Topic').click();
+  await page.getByText('Paper notes', { exact: true }).last().click();
+  await field('Summary').fill('A link-only CMS fixture.');
+  await page.getByRole('radio', { name: 'published', exact: true }).click();
+  const linkField = page.locator('section[data-field-type="string"]').filter({ hasText: 'Link-only URL' }).last();
+  await linkField.getByRole('button', { name: 'Set Value' }).click();
+  await field('Link-only URL').fill('https://example.org/external-report');
+  for (const label of ['Written date', 'Published date', 'Updated date']) {
+    const dateSection = page.locator('section').filter({ hasText: label }).last();
+    await dateSection.getByRole('button', { name: 'Set Value' }).click();
+  }
+  await field('Written date').fill('2024-02-03');
+  await field('Published date').fill('2025-03-04');
+  await field('Updated date').fill('2025-03-05');
+  await save();
+  const linkPath = 'src/content/blog/external-link-fixture.md';
+  output[linkPath] = await saved(linkPath);
+  const linkDoc = YAML.parse(output[linkPath].split(/^---\s*$/m)[1]);
+  assert.equal(linkDoc.url, 'https://example.org/external-report');
+  assert.equal(linkDoc.written, '2024-02-03');
+  assert.equal(linkDoc.date, '2025-03-04');
+  assert.equal(linkDoc.updated, '2025-03-05');
+  assert.equal(output[linkPath].split(/^---\s*$/m)[2].trim(), '');
+  // Editable category lists persist independently and feed searchable topic relations.
+  await open('Settings', 'Categories');
+  const categoryList = page.locator('section[data-field-type="list"]').first();
+  await categoryList.getByRole('button', { name: /Add/ }).click();
+  await categoryList.locator('input').last().fill('CMS-added topic');
+  await save();
+  output['settings/categories.yaml'] = await saved('settings/categories.yaml');
+  assert(YAML.parse(output['settings/categories.yaml']).blogTopics.includes('CMS-added topic'));
+  // Verify a Settings change becomes a Blog choice, then reuse the entry for conflict coverage.
   await open('Blog', 'New Blog — draft');
+  await field('Topic').click();
+  await page.getByText('CMS-added topic', { exact: true }).last().waitFor();
+  await page.getByText('CMS-added topic', { exact: true }).last().click();
+  // An external edit must survive a stale save, with a visible message and no silent success.
   await field('Summary').fill('Stale edit');
   const external = output['src/content/blog/new-blog.md'].replace('Draft post', 'Edited on disk');
   await writeFile(join(project, 'src/content/blog/new-blog.md'), external);
@@ -193,7 +275,21 @@ try {
   }
   execFileSync(process.execPath, ['node_modules/astro/bin/astro.mjs', 'build', '--base', '/isiltakan/'], { cwd: sandbox, stdio: 'inherit' });
   const html = path => readFile(join(sandbox, 'dist', path, 'index.html'), 'utf8');
-  assert.match(await html('blog/editor-report'), /Written in the local editor\./);
+  const reportHtml = await html('blog/editor-report');
+  assert.match(reportHtml, /Written in the local editor\./);
+  assert.match(reportHtml, /Written <time datetime="2024-01-02T00:00:00\.000Z">January 2, 2024<\/time>/);
+  assert.match(reportHtml, /Published <time datetime="2025-03-04T12:34:56\.789Z">March 4, 2025<\/time>/);
+  assert.match(reportHtml, /Updated <time datetime="2025-03-05T00:00:00\.000Z">March 5, 2025<\/time>/);
+  assert.match(reportHtml, /The DoGA Consortium Atlas of Canine Enhancers/);
+  const blogIndex = await html('blog');
+  assert.match(blogIndex, /href="https:\/\/example\.org\/external-report"/);
+  assert.match(blogIndex, /External link fixture/);
+  assert.match(blogIndex, /Updated <time datetime="2025-03-05T00:00:00\.000Z">March 5, 2025<\/time>/);
+  await assert.rejects(readFile(join(sandbox, 'dist/blog/external-link-fixture/index.html')), { code: 'ENOENT' });
+  const rss = await readFile(join(sandbox, 'dist/rss.xml'), 'utf8');
+  assert.match(rss, /<link>https:\/\/example\.org\/external-report<\/link>/);
+  assert.match(rss, /<pubDate>Tue, 04 Mar 2025 00:00:00 GMT<\/pubDate>/);
+  assert.doesNotMatch(YAML.parse(output['settings/categories.yaml']).artworkTopics.join('|'), /CMS-added topic/);
   assert.match(await html('artwork/editor-work'), /\/isiltakan\/assets\/art\/wave-mobile-light.webp/);
   assert.match(await html('artwork/new-artwork'), /\/isiltakan\/assets\/art\/new-art\.png/);
   assert.match(await html('photography/new-photography'), /new-photo\.[a-zA-Z0-9_-]+\.webp/);

@@ -42,9 +42,9 @@ try {
   writeFixture(artworkFixture, `---\ntitle: Temporary dated artwork media fixture\ntopic: Browser fixture\nsummary: Artwork media and date verification.\nstatus: published\ndate: 2026-03-04\norder: 1\nmedia:\n  - file: browser-fixture.webp\n    alt: Temporary artwork fixture image\n  - file: browser-fixture.mp3\n    alt: Temporary audio fixture\n    label: Audio sample\n  - file: browser-fixture.mp4\n    alt: Temporary video fixture\n    label: Video sample\n---\nDistinctive artwork fixture body text.\n`);
   writeFixture(reviewFixture, `---\ntitle: Published browser review fixture\ntopic: Film review\nsummary: A published review summary for the Artwork column.\nstatus: published\norder: 1\nreview:\n  kind: film\n  work: A Test Film\n  credit: Directed by Test Director\n  label: "2026"\n---\nPublished fixture review body.\n`);
   writeFixture(noteFixture, `---\ntitle: Published plain artwork note fixture\ntopic: Sketchbook\nsummary: A note without optional review metadata.\nstatus: published\norder: 2\n---\nPublished plain note fixture body.\n`);
-  const draftArticle = fs.readFileSync(sourceArticle, 'utf8');
-  if (!/^status: draft$/m.test(draftArticle)) throw new Error('two-numbers source is not the expected protected draft');
-  writeFixture(articleReferenceFixture, draftArticle.replace(/^status: draft$/m, 'status: published'));
+  const sourceText = fs.readFileSync(sourceArticle, 'utf8');
+  // Publish only the owned copy, regardless of the current status in the editor.
+  writeFixture(articleReferenceFixture, sourceText.replace(/^status: (draft|sample|published)$/m, 'status: published'));
   runBuild(basePath);
   server = http.createServer((request, response) => {
     let pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
@@ -144,7 +144,7 @@ try {
   await nojs.goto(siteUrl('/photography/browser-fixture/'));
   if (!(await nojs.locator('.photo-piece img').evaluate((image) => image.complete && image.naturalWidth > 0))) throw new Error('no-JS fixture photo image failed to load');
   await nojs.close();
-  console.log('Temporary published Blog/Artwork/photo/review fixtures, local body/media images and exact two-numbers draft copy passed at 390px and 1240px; production drafts excluded; no-JS local article passed.');
+  console.log('Temporary published Blog/Artwork/photo/review fixtures, local body/media images and two-numbers reference copy passed at 390px and 1240px; production drafts excluded; no-JS local article passed.');
 } finally {
   await browser?.close();
   if (server) await new Promise((resolve) => server.close(resolve));

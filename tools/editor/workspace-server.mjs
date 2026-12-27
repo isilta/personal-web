@@ -4,7 +4,7 @@ import { lstat, mkdir, open, readFile, readdir, rename, rm } from 'node:fs/promi
 import { dirname, extname, join, resolve } from 'node:path';
 
 const host = '127.0.0.1';
-const settings = ['site', 'pages', 'research', 'publications'].map(name => `settings/${name}.yaml`);
+const settings = ['site', 'pages', 'research', 'publications', 'categories'].map(name => `settings/${name}.yaml`);
 const collections = ['blog', 'artwork', 'photography'].map(name => `src/content/${name}`);
 const mediaDirs = [...collections.map(dir => `${dir}/uploads`), 'src/content/photography', 'public/assets/art'];
 const metadata = '.sveltia/media/';

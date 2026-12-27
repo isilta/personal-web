@@ -19,7 +19,7 @@ const publication = entry.data.paper ? publications.find((item) => item.id === e
       <a class="back" href={path('/blog/')}>← Blog archive</a>
       <h1><EmphasizedTitle title={entry.data.title} /></h1>
       <p>{entry.data.summary}</p>
-      <EntryMeta topic={entry.data.topic} date={entry.data.date} body={entry.body} />
+      <EntryMeta topic={entry.data.topic} body={entry.body} written={entry.data.written} published={entry.data.date} updated={entry.data.updated} />
     </header>
     <hr />
     {headings.length > 1 && <nav class="contents" aria-label="In this post"><h2>In this post</h2><ol>{headings.map((heading) => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ol></nav>}

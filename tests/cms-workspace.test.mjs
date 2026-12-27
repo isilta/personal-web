@@ -42,7 +42,7 @@ test('only the configured entries, settings, media and matching metadata are in 
     '.sveltia/media/settings/site.yaml.json', 'public/assets/art/a.png:extra.png']) {
     assert.equal(isAllowedPath(name), false, name);
   }
-  for (const name of ['settings/site.yaml', path, 'src/content/photography/uploads/photo.png',
+  for (const name of ['settings/site.yaml', 'settings/categories.yaml', path, 'src/content/photography/uploads/photo.png',
     'public/assets/art/a.mp4', '.sveltia/media/src/content/blog/uploads/a.png.json']) {
     assert.equal(isAllowedPath(name), true, name);
   }
@@ -65,6 +65,8 @@ test('check host, browser origin, session and operation independently', async t 
     assert.equal((await fetch(`${base}/save`, { headers: requestHeaders, method: 'POST' })).status, 403);
   }
   assert.equal((await get('manifest')).status, 200);
+  assert.equal(isAllowedPath('settings/categories.yaml'), true);
+  assert.equal(isAllowedPath('settings/other.yaml'), false);
   assert.equal((await get('file/.git/config')).status, 400);
 });
 

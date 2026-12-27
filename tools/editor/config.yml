@@ -22,13 +22,32 @@ collections:
     format: frontmatter
     slug: "{{slug}}"
     summary: "{{title}} — {{status}}"
+    view_filters:
+      - label: Draft
+        field: status
+        pattern: draft
+      - label: Published
+        field: status
+        pattern: published
+      - label: Sample
+        field: status
+        pattern: sample
+      - label: Link-only
+        field: url
+        pattern: '^https://'
     fields:
       - label: Title
         name: title
         widget: string
       - label: Topic
         name: topic
-        widget: string
+        widget: relation
+        collection: settings
+        file: categories
+        value_field: '{{blogTopics.*}}'
+        display_fields: ['{{blogTopics.*}}']
+        search_fields: ['{{blogTopics.*}}']
+        dropdown_threshold: 0
       - label: Summary
         name: summary
         widget: text
@@ -36,29 +55,49 @@ collections:
         name: status
         widget: select
         default: draft
+        hint: Published entries appear on the next site build. Dates do not change visibility.
         options:
           - draft
           - sample
           - published
-      - label: Date
+      - label: Published date
         name: date
-        widget: string
+        widget: datetime
+        type: date
         required: false
-        hint: Optional ISO date or timestamp. Stored as text without conversion.
+        hint: Used for Blog order and RSS. Leave blank if unknown.
+      - label: Written date
+        name: written
+        widget: datetime
+        type: date
+        required: false
+        hint: When you wrote the post. Leave blank if unknown.
+      - label: Updated date
+        name: updated
+        widget: datetime
+        type: date
+        required: false
+        hint: When you last revised the post. Leave blank if unknown.
       - label: Order
         name: order
         widget: number
         default: 100
         value_type: int
-      - label: Source URL
+      - label: Link-only URL
         name: url
         widget: string
         required: false
-        hint: Only for an external post. This replaces the local article link.
+        hint: Set Value to link directly to an external HTTPS post and leave Body empty. Unset for a local article.
         pattern: ['^https://[^\s]+$', 'Use an absolute HTTPS URL.']
-      - label: Paper ID
+      - label: Publication
         name: paper
-        widget: string
+        widget: relation
+        collection: settings
+        file: publications
+        value_field: '{{publicationEntries.*.id}}'
+        display_fields: ['{{publicationEntries.*.year}} — {{publicationEntries.*.title}} ({{publicationEntries.*.id}})']
+        search_fields: ['{{publicationEntries.*.id}}', '{{publicationEntries.*.title}}', '{{publicationEntries.*.year}}']
+        dropdown_threshold: 0
         required: false
       - label: Source label
         name: sourceLabel
@@ -89,7 +128,13 @@ collections:
         widget: string
       - label: Topic
         name: topic
-        widget: string
+        widget: relation
+        collection: settings
+        file: categories
+        value_field: '{{artworkTopics.*}}'
+        display_fields: ['{{artworkTopics.*}}']
+        search_fields: ['{{artworkTopics.*}}']
+        dropdown_threshold: 0
       - label: Summary
         name: summary
         widget: text
@@ -111,9 +156,15 @@ collections:
         widget: number
         default: 100
         value_type: int
-      - label: Paper ID
+      - label: Publication
         name: paper
-        widget: string
+        widget: relation
+        collection: settings
+        file: publications
+        value_field: '{{publicationEntries.*.id}}'
+        display_fields: ['{{publicationEntries.*.year}} — {{publicationEntries.*.title}} ({{publicationEntries.*.id}})']
+        search_fields: ['{{publicationEntries.*.id}}', '{{publicationEntries.*.title}}', '{{publicationEntries.*.year}}']
+        dropdown_threshold: 0
         required: false
       - label: Review
         name: review
@@ -293,7 +344,8 @@ collections:
                 widget: string
               - label: Icon
                 name: icon
-                widget: string
+                widget: select
+                options: [home, cv, research, cells, tree, publications, paper, blog, about, artwork, photo, contact, orcid, rss, clock, heart]
               - label: Active paths
                 name: activePaths
                 widget: list
@@ -321,7 +373,8 @@ collections:
                 required: false
               - label: Icon
                 name: icon
-                widget: string
+                widget: select
+                options: [orcid]
                 required: false
           - label: Affiliations
             name: affiliations
@@ -390,10 +443,16 @@ collections:
             name: aboutFrame
             widget: text
             required: false
-          - label: About report ID
+          - label: About report
             name: aboutReport
-            widget: string
+            widget: relation
+            collection: blog
+            value_field: '{{slug}}'
+            display_fields: ['{{title}} — {{status}}']
+            search_fields: ['{{title}}', '{{status}}', '{{slug}}']
+            dropdown_threshold: 0
             required: false
+            hint: Select a post, including drafts. External posts retain their local slug ID.
           - label: About report label
             name: aboutReportLabel
             widget: string
@@ -432,7 +491,12 @@ collections:
                 required: false
               - label: Report
                 name: report
-                widget: string
+                widget: relation
+                collection: blog
+                value_field: '{{slug}}'
+                display_fields: ['{{title}} — {{status}}']
+                search_fields: ['{{title}}', '{{status}}', '{{slug}}']
+                dropdown_threshold: 0
                 required: false
           - label: CV education label
             name: cvEducationLabel
@@ -531,6 +595,29 @@ collections:
             name: artworkReviewsEmpty
             widget: string
             required: false
+      - name: categories
+        label: Categories
+        file: settings/categories.yaml
+        format: yaml
+        fields:
+          - label: Blog topics
+            name: blogTopics
+            widget: list
+            hint: Used for Blog entries only; existing values are preserved.
+            field: { label: Topic, name: topic, widget: string }
+          - label: Artwork topics
+            name: artworkTopics
+            widget: list
+            hint: Used for Artwork entries only; separate from Blog topics.
+            field: { label: Topic, name: topic, widget: string }
+          - label: Research fields
+            name: researchFields
+            widget: list
+            field: { label: Field, name: field, widget: string }
+          - label: Publication types
+            name: publicationTypes
+            widget: list
+            field: { label: Type, name: type, widget: string }
       - name: research
         label: Research entries
         file: settings/research.yaml
@@ -549,13 +636,20 @@ collections:
                 widget: string
               - label: Field
                 name: field
-                widget: string
+                widget: relation
+                collection: settings
+                file: categories
+                value_field: '{{researchFields.*}}'
+                display_fields: ['{{researchFields.*}}']
+                search_fields: ['{{researchFields.*}}']
+                dropdown_threshold: 0
               - label: Methods
                 name: methods
                 widget: string
               - label: Icon
                 name: icon
-                widget: string
+                widget: select
+                options: [home, cv, research, cells, tree, publications, paper, blog, about, artwork, photo, contact, orcid, rss, clock, heart]
               - label: Intro
                 name: intro
                 widget: text
@@ -564,11 +658,23 @@ collections:
                 widget: text
               - label: Note
                 name: note
-                widget: string
+                widget: relation
+                collection: blog
+                value_field: '{{slug}}'
+                display_fields: ['{{title}} — {{status}}']
+                search_fields: ['{{title}}', '{{status}}', '{{slug}}']
+                dropdown_threshold: 0
                 required: false
-              - label: Paper ID
+                hint: If Publication is set, the rendered research link uses that publication; otherwise it uses this post.
+              - label: Publication
                 name: paper
-                widget: string
+                widget: relation
+                collection: settings
+                file: publications
+                value_field: '{{publicationEntries.*.id}}'
+                display_fields: ['{{publicationEntries.*.year}} — {{publicationEntries.*.title}} ({{publicationEntries.*.id}})']
+                search_fields: ['{{publicationEntries.*.id}}', '{{publicationEntries.*.title}}', '{{publicationEntries.*.year}}']
+                dropdown_threshold: 0
                 required: false
       - name: publications
         label: Publications
@@ -585,7 +691,13 @@ collections:
                 widget: string
               - label: Type
                 name: type
-                widget: string
+                widget: relation
+                collection: settings
+                file: categories
+                value_field: '{{publicationTypes.*}}'
+                display_fields: ['{{publicationTypes.*}}']
+                search_fields: ['{{publicationTypes.*}}']
+                dropdown_threshold: 0
               - label: Year
                 name: year
                 widget: number

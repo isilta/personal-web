@@ -16,7 +16,7 @@ const researchProfile = site.profiles.find((profile) => profile.research);
     const note = item.note ? posts.find((post) => post.id === item.note) : undefined;
     const behindPaper = paper ? posts.find((post) => post.data.paper === paper.id) : undefined;
     return <article id={item.id} class="project"><div class="prmark"><Icon name={item.icon}/></div><div><h2>{item.title}</h2><div class="tools">{item.methods}</div><p>{item.detail}</p><div class="prlinks">
-      {paper && <><a href={`https://doi.org/${paper.doi}`}>{paper.type === 'Preprint' ? 'Preprint' : 'Article'}</a><a href={`${base}publications/#${paper.id}`}>Citation</a>{paper.data && <a href={paper.data}>Data</a>}{paper.code && <a href={paper.code}>Code</a>}{behindPaper && <a href={behindPaper.href}>Behind the paper</a>}</>}
+      {paper && <><a href={`https://doi.org/${paper.doi}`}>{paper.type}</a><a href={`${base}publications/#${paper.id}`}>Citation</a>{paper.data && <a href={paper.data}>Data</a>}{paper.code && <a href={paper.code}>Code</a>}{behindPaper && <a href={behindPaper.href}>Behind the paper</a>}</>}
       {!paper && note && <a href={note.href}>Read the blog post</a>}
       {!paper && !note && researchProfile && <a href={researchProfile.url}>Research profile</a>}
     </div></div><span class="state">{item.field}</span></article>})}</div>

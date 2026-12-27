@@ -7,13 +7,20 @@ interface Props {
   body?: string;
   source?: string;
   showIcon?: boolean;
+  written?: Date;
+  published?: Date;
+  updated?: Date;
 }
-const { topic, date, body, source, showIcon } = Astro.props;
+const { topic, date, body, source, showIcon, written, published, updated } = Astro.props;
+const formatDate = (value: Date, options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long', day: 'numeric' }) => value.toLocaleDateString('en', { ...options, timeZone: 'UTC' });
 const words = body?.trim();
 const minutes = words ? Math.max(1, Math.round(words.split(/\s+/).length / 220)) : undefined;
 ---
 <div class="postmeta">
   {showIcon && <Icon name="blog" />}{topic}
-  {date && <><i>/</i><time datetime={date.toISOString()}>{date.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}</time></>}
+  {date && <><i>/</i><time datetime={date.toISOString()}>{formatDate(date)}</time></>}
+  {written && <><i>/</i><span>Written <time datetime={written.toISOString()}>{formatDate(written)}</time></span></>}
+  {published && <><i>/</i><span>Published <time datetime={published.toISOString()}>{formatDate(published)}</time></span></>}
+  {updated && <><i>/</i><span>Updated <time datetime={updated.toISOString()}>{formatDate(updated)}</time></span></>}
   {source ? <><i>/</i>{source}</> : minutes && <><i>/</i>{minutes} min read</>}
 </div>

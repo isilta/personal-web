@@ -21,7 +21,7 @@ const readAriaLabel = (entry: (typeof entries)[number]) => `${readLabel(entry)} 
     <div class="posts">
       <header class="title"><h1><EmphasizedTitle title={pages.blogTitle} /></h1><p>{pages.blogIntro}</p></header>
       {entries.length ? entries.map((entry) => <><article id={`entry-${entry.id}`} class="blogpost">
-        <EntryMeta showIcon topic={entry.data.topic} date={entry.data.date} body={entry.body} source={entry.data.url ? entry.data.sourceLabel ?? 'External' : undefined} />
+        <EntryMeta showIcon topic={entry.data.topic} date={entry.data.date} updated={entry.data.updated} body={entry.body} source={entry.data.url ? entry.data.sourceLabel ?? 'External' : undefined} />
         <h2><a href={entryHref(entry)}>{entry.data.title}{entry.data.url && ' ↗'}</a></h2>
         <p>{entry.data.summary}</p>
         <a class="read" href={entryHref(entry)} aria-label={readAriaLabel(entry)}>{readLabel(entry)}</a>

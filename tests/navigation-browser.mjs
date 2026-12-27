@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { feedEntries } from './content-inventory.mjs';
 
 const root = process.cwd();
 const basePath = process.env.BASE_PATH ?? '/';
@@ -57,7 +58,10 @@ try {
   if (feedResponse.status() !== 200 || !feedResponse.headers()['content-type']?.startsWith('application/rss+xml')) throw new Error(`RSS HTTP response: ${feedResponse.status()} ${feedResponse.headers()['content-type']}`);
   if (!feed.title || feed.parserError) throw new Error(`RSS XML parse failed: ${feed.parserError ?? 'missing channel title'}`);
   if (!feed.title?.includes('Blog and Artwork') || !feed.items.some((item) => item.title?.includes('Karolinska Institutet'))) throw new Error('RSS document did not parse with published blog and external entries');
-  if (feed.items.some((item) => /long way home|46,661/.test(item.title ?? ''))) throw new Error('RSS exposes a draft or sample');
+  const expectedTitles = feedEntries().map(entry => entry.title);
+  if (feed.items.length !== expectedTitles.length || feed.items.some((item, index) => item.title !== expectedTitles[index])) {
+    throw new Error('RSS items do not match the published entries in chronological order');
+  }
   await feedPage.close();
 
   const page = await browser.newPage({ viewport: { width: 1240, height: 900 } });
