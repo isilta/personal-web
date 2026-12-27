@@ -3,12 +3,14 @@ backend:
   # Sveltia requires a backend identifier even when using a local folder.
   repo: local/isiltakan
   branch: main
-media_folder: public/assets
-public_folder: /assets
+media_folder: public/assets/art
+public_folder: /assets/art
 media_libraries:
   default:
     config:
       metadata: true
+  stock_assets:
+    providers: [picsum, wikimedia_commons]
 publish_mode: simple
 collections:
   - name: blog
@@ -111,174 +113,10 @@ collections:
         name: body
         widget: markdown
         required: false
-  - name: artwork
-    label: Artwork
-    folder: src/content/artwork
-    delete: false
-    media_folder: uploads
-    public_folder: ./uploads
-    create: true
-    extension: md
-    format: frontmatter
-    slug: "{{slug}}"
-    summary: "{{title}} — {{status}}"
-    fields:
-      - label: Title
-        name: title
-        widget: string
-      - label: Topic
-        name: topic
-        widget: relation
-        collection: settings
-        file: categories
-        value_field: '{{artworkTopics.*}}'
-        display_fields: ['{{artworkTopics.*}}']
-        search_fields: ['{{artworkTopics.*}}']
-        dropdown_threshold: 0
-      - label: Summary
-        name: summary
-        widget: text
-      - label: Status
-        name: status
-        widget: select
-        default: draft
-        options:
-          - draft
-          - sample
-          - published
-      - label: Date
-        name: date
-        widget: string
-        required: false
-        hint: Optional ISO date or timestamp. Stored as text without conversion.
-      - label: Order
-        name: order
-        widget: number
-        default: 100
-        value_type: int
-      - label: Publication
-        name: paper
-        widget: relation
-        collection: settings
-        file: publications
-        value_field: '{{publicationEntries.*.id}}'
-        display_fields: ['{{publicationEntries.*.year}} — {{publicationEntries.*.title}} ({{publicationEntries.*.id}})']
-        search_fields: ['{{publicationEntries.*.id}}', '{{publicationEntries.*.title}}', '{{publicationEntries.*.year}}']
-        dropdown_threshold: 0
-        required: false
-      - label: Review
-        name: review
-        widget: object
-        required: false
-        fields:
-          - label: Kind
-            name: kind
-            widget: select
-            options:
-              - film
-              - book
-              - essay
-              - other
-          - label: Work
-            name: work
-            widget: string
-            required: false
-          - label: Credit
-            name: credit
-            widget: string
-            required: false
-          - label: Label
-            name: label
-            widget: string
-            required: false
-      - label: Media
-        name: media
-        widget: list
-        required: false
-        fields:
-          - label: Gallery media file
-            name: file
-            widget: file
-            media_folder: /public/assets/art
-            public_folder: ''
-            media_libraries:
-              default:
-                config:
-                  folders: [field]
-            choose_url: false
-            hint: "Choose or upload an image, audio, or video in public/assets/art/."
-          - label: Alt text
-            name: alt
-            widget: string
-          - label: Label
-            name: label
-            widget: string
-            required: false
-      - label: Body
-        name: body
-        widget: markdown
-        required: false
-  - name: photography
-    label: Photography
-    folder: src/content/photography
-    delete: false
-    media_folder: ''
-    public_folder: ''
-    create: true
-    extension: md
-    format: frontmatter
-    slug: "{{slug}}"
-    summary: "{{title}} — {{status}}"
-    fields:
-      - label: Title
-        name: title
-        widget: string
-      - label: Alt text
-        name: alt
-        widget: string
-      - label: Photography image
-        name: image
-        widget: image
-        media_folder: uploads
-        public_folder: ./uploads
         media_libraries:
           default:
             config:
-              folders: [field]
-        choose_url: false
-        hint: Choose or upload a local image in src/content/photography/uploads/. Existing relative content images remain supported.
-      - label: Status
-        name: status
-        widget: select
-        default: draft
-        options:
-          - draft
-          - published
-      - label: Caption
-        name: caption
-        widget: text
-        required: false
-      - label: Credit
-        name: credit
-        widget: string
-        required: false
-      - label: Date
-        name: date
-        widget: string
-        required: false
-        hint: Optional ISO date or timestamp. Stored as text without conversion.
-      - label: Location
-        name: location
-        widget: string
-        required: false
-      - label: Focal point
-        name: focalPoint
-        widget: string
-        default: 50% 50%
-      - label: Body
-        name: body
-        widget: markdown
-        required: false
+              folders: [global, field]
   - name: settings
     label: Settings
     files:
@@ -725,6 +563,304 @@ collections:
                 name: data
                 widget: string
                 required: false
+collection_groups:
+  - name: artwork
+    label: Artwork
+    collections:
+        - name: artwork-gallery
+          label: Gallery
+          folder: src/content/artwork
+          filter:
+            field: media.0.file
+            pattern: .+
+          delete: false
+          media_folder: uploads
+          public_folder: ./uploads
+          create: true
+          extension: md
+          format: frontmatter
+          slug: "{{slug}}"
+          summary: "{{title}} — {{status}}"
+          fields:
+            - label: Title
+              name: title
+              widget: string
+            - label: Topic
+              name: topic
+              widget: relation
+              collection: settings
+              file: categories
+              value_field: '{{artworkTopics.*}}'
+              display_fields: ['{{artworkTopics.*}}']
+              search_fields: ['{{artworkTopics.*}}']
+              dropdown_threshold: 0
+            - label: Summary
+              name: summary
+              widget: text
+            - label: Status
+              name: status
+              widget: select
+              default: draft
+              options:
+                - draft
+                - sample
+                - published
+            - label: Date
+              name: date
+              widget: string
+              required: false
+              hint: Optional ISO date or timestamp. Stored as text without conversion.
+            - label: Order
+              name: order
+              widget: number
+              default: 100
+              value_type: int
+            - label: Publication
+              name: paper
+              widget: relation
+              collection: settings
+              file: publications
+              value_field: '{{publicationEntries.*.id}}'
+              display_fields: ['{{publicationEntries.*.year}} — {{publicationEntries.*.title}} ({{publicationEntries.*.id}})']
+              search_fields: ['{{publicationEntries.*.id}}', '{{publicationEntries.*.title}}', '{{publicationEntries.*.year}}']
+              dropdown_threshold: 0
+              required: false
+            - label: Review
+              name: review
+              widget: object
+              required: false
+              fields:
+                - label: Kind
+                  name: kind
+                  widget: select
+                  options:
+                    - film
+                    - book
+                    - essay
+                    - other
+                - label: Work
+                  name: work
+                  widget: string
+                  required: false
+                - label: Credit
+                  name: credit
+                  widget: string
+                  required: false
+                - label: Label
+                  name: label
+                  widget: string
+                  required: false
+            - label: Media
+              name: media
+              widget: list
+              required: true
+              min: 1
+              fields:
+                - label: Gallery media file
+                  name: file
+                  widget: file
+                  media_folder: /public/assets/art
+                  public_folder: ''
+                  media_libraries:
+                    default:
+                      config:
+                        folders: [field]
+                    stock_assets: false
+                  choose_url: false
+                  hint: "Choose or upload an image, audio, or video in public/assets/art/."
+                - label: Alt text
+                  name: alt
+                  widget: string
+                - label: Label
+                  name: label
+                  widget: string
+                  required: false
+            - label: Body
+              name: body
+              widget: markdown
+              required: false
+              media_libraries:
+                default:
+                  config:
+                    folders: [global, field]
+                stock_assets:
+                  providers: [picsum, wikimedia_commons]
+        - name: artwork-reviews
+          label: Reviews & notes
+          folder: src/content/artwork
+          filter:
+            field: media.0.file
+            value: null
+          delete: false
+          media_folder: uploads
+          public_folder: ./uploads
+          create: true
+          extension: md
+          format: frontmatter
+          slug: "{{slug}}"
+          summary: "{{title}} — {{status}}"
+          field_groups:
+            - name: entry
+              label: Entry
+              fields:
+              - label: Title
+                name: title
+                widget: string
+              - label: Topic
+                name: topic
+                widget: relation
+                collection: settings
+                file: categories
+                value_field: '{{artworkTopics.*}}'
+                display_fields: ['{{artworkTopics.*}}']
+                search_fields: ['{{artworkTopics.*}}']
+                dropdown_threshold: 0
+              - label: Summary
+                name: summary
+                widget: text
+              - label: Status
+                name: status
+                widget: select
+                default: draft
+                options:
+                  - draft
+                  - sample
+                  - published
+              - label: Date
+                name: date
+                widget: string
+                required: false
+                hint: Optional ISO date or timestamp. Stored as text without conversion.
+              - label: Order
+                name: order
+                widget: number
+                default: 100
+                value_type: int
+              - label: Publication
+                name: paper
+                widget: relation
+                collection: settings
+                file: publications
+                value_field: '{{publicationEntries.*.id}}'
+                display_fields: ['{{publicationEntries.*.year}} — {{publicationEntries.*.title}} ({{publicationEntries.*.id}})']
+                search_fields: ['{{publicationEntries.*.id}}', '{{publicationEntries.*.title}}', '{{publicationEntries.*.year}}']
+                dropdown_threshold: 0
+                required: false
+              - label: Review
+                name: review
+                widget: object
+                required: false
+                fields:
+                  - label: Kind
+                    name: kind
+                    widget: select
+                    options:
+                      - film
+                      - book
+                      - essay
+                      - other
+                  - label: Work
+                    name: work
+                    widget: string
+                    required: false
+                  - label: Credit
+                    name: credit
+                    widget: string
+                    required: false
+                  - label: Label
+                    name: label
+                    widget: string
+                    required: false
+              - label: Body
+                name: body
+                widget: markdown
+                required: false
+                media_libraries:
+                  default:
+                    config:
+                      folders: [global, field]
+                  stock_assets:
+                    providers: [picsum, wikimedia_commons]
+            - name: filter_schema
+              label: Filter schema
+              hidden: true
+              fields:
+                - label: Media classification
+                  name: media
+                  widget: list
+                  required: false
+                  fields:
+                    - label: File
+                      name: file
+                      widget: string
+        - name: photography
+          label: Photography
+          folder: src/content/photography
+          delete: false
+          media_folder: ''
+          public_folder: ''
+          create: true
+          extension: md
+          format: frontmatter
+          slug: "{{slug}}"
+          summary: "{{title}} — {{status}}"
+          fields:
+            - label: Title
+              name: title
+              widget: string
+            - label: Alt text
+              name: alt
+              widget: string
+            - label: Photography image
+              name: image
+              widget: image
+              media_folder: uploads
+              public_folder: ./uploads
+              media_libraries:
+                default:
+                  config:
+                    folders: [field]
+                stock_assets: false
+              choose_url: false
+              hint: Choose or upload a local image in src/content/photography/uploads/. Existing relative content images remain supported.
+            - label: Status
+              name: status
+              widget: select
+              default: draft
+              options:
+                - draft
+                - published
+            - label: Caption
+              name: caption
+              widget: text
+              required: false
+            - label: Credit
+              name: credit
+              widget: string
+              required: false
+            - label: Date
+              name: date
+              widget: string
+              required: false
+              hint: Optional ISO date or timestamp. Stored as text without conversion.
+            - label: Location
+              name: location
+              widget: string
+              required: false
+            - label: Focal point
+              name: focalPoint
+              widget: string
+              default: 50% 50%
+            - label: Body
+              name: body
+              widget: markdown
+              required: false
+              media_libraries:
+                default:
+                  config:
+                    folders: [global, field]
+                stock_assets:
+                  providers: [picsum, wikimedia_commons]
 output:
   omit_empty_optional_fields: true
   unset_optional_fields: true

@@ -25,10 +25,12 @@ const seeded = {
   'blog/baseline': { ...common, topic: 'Spatial biology', title: 'Draft baseline', status: 'draft' },
   'blog/tokyo': { ...common, topic: 'Lab visit', title: 'Tokyo report', status: 'published' },
   'artwork/editor-work': { ...common, topic: 'AI illustration', title: 'Existing work', status: 'published', media: [{ file: 'wave-mobile-light.webp', alt: 'Test wave', label: 'Day' }] },
-  'artwork/editor-review': { ...common, topic: 'Book review', title: 'Existing review', status: 'sample', review: { kind: 'book', work: 'Test book', credit: 'Editor', label: 'Review' } },
+  'artwork/editor-review': { ...common, topic: 'Book review', title: 'Existing review', status: 'published', review: { kind: 'book', work: 'Test book', credit: 'Editor', label: 'Review' } },
+  'artwork/editor-plain-note': { ...common, topic: 'AI illustration', title: 'Plain note', status: 'draft' },
+  'artwork/editor-empty-media': { ...common, topic: 'AI illustration', title: 'Empty media note', status: 'draft', media: [] },
   'photography/editor-photo': { title: 'Existing photo', status: 'draft', alt: 'Photo alt', image: './reference-illustration.webp', credit: 'Editor', location: 'Local', focalPoint: '20% 40%' },
 };
-const body = '## Original heading\n\nRetain this **Markdown**.';
+const body = '## Original heading\n\nRetain this **Markdown**.\n\n![Body asset](/assets/art/wave-mobile-light.webp)';
 for (const [id, metadata] of Object.entries(seeded)) {
   source[`src/content/${id}.md`] = `---\n${YAML.stringify(metadata)}---\n\n${body}\n`;
 }
@@ -65,17 +67,66 @@ try {
   });
   await page.goto(origin);
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64');
-  await page.getByRole('tree', { name: 'Collection List' }).getByText('Blog', { exact: true }).waitFor();
+  try { await page.getByRole('tree', { name: 'Collection List' }).getByText('Blog', { exact: true }).waitFor(); }
+  catch (error) { throw new Error(`CMS collections did not initialize: ${await page.locator('body').innerText().then(text => text.slice(-1800))}; page errors: ${errors.join(' | ')}`, { cause: error }); }
   const field = label => page.getByLabel(label, { exact: true }).first();
+  await page.getByRole('tree', { name: 'Collection List' }).getByText('Gallery', { exact: true }).click();
+  await page.getByText('Existing work — published', { exact: true }).waitFor();
+  const galleryListing = await page.locator('body').innerText();
+  assert.match(galleryListing, /Existing work/);
+  assert.doesNotMatch(galleryListing, /Existing review|Plain note|Empty media note/);
+  await page.getByRole('tree', { name: 'Collection List' }).getByText('Reviews & notes', { exact: true }).click();
+  await page.getByText('Existing review — published', { exact: true }).waitFor();
+  const notesListing = await page.locator('body').innerText();
+  assert.match(notesListing, /Existing review/);
+  assert.match(notesListing, /Plain note/);
+  assert.match(notesListing, /Empty media note/);
+  assert.doesNotMatch(notesListing, /Existing work/);
   const open = async (group, title) => {
+    if (group === 'Artwork') group = title.startsWith('Existing review') ? 'Reviews & notes' : 'Gallery';
     await page.getByRole('tree', { name: 'Collection List' }).getByText(group, { exact: true }).click();
     await page.getByText(title, { exact: true }).first().click();
   };
+
+  await open('Artwork', 'Existing review — published');
+  await page.locator('section[data-field-type="markdown"]').getByRole('button', { name: 'Image', exact: true }).click();
+  const pickerDialog = page.getByRole('dialog');
+  // Intercept the two provider APIs, not the picker. Chromium still enforces the editor CSP.
+  const headers = { 'Access-Control-Allow-Origin': '*' };
+  await page.route('https://picsum.photos/v2/list?*', route => route.fulfill({
+    headers, json: [{ id: route.request().url().match(/page=(\d+)/)?.[1], width: 900, height: 600 }],
+  }));
+  await page.route('https://commons.wikimedia.org/w/api.php?*', route => route.fulfill({
+    headers, json: { query: { pages: [{
+      pageid: 42, title: 'File:Fixture.jpg', index: 1,
+      imageinfo: [{
+        thumburl: 'https://thumb.wikimedia.org/1920px-Fixture.jpg',
+        descriptionurl: 'https://commons.wikimedia.org/wiki/File:Fixture.jpg',
+        extmetadata: { LicenseShortName: { value: 'CC0' } },
+      }],
+    }] } },
+  }));
+  for (const [provider, host] of [['Lorem Picsum', 'picsum.photos'], ['Wikimedia Commons', 'thumb.wikimedia.org']]) {
+    await page.route(`https://${host}/**`, route => route.request().resourceType() === 'image'
+      ? route.fulfill({ contentType: 'image/png', body: png, headers }) : route.fallback());
+    await pickerDialog.getByText(provider, { exact: true }).click();
+    const preview = pickerDialog.locator(`img[src^="https://${host}/"]`).first();
+    await preview.waitFor();
+    await preview.evaluate(image => image.decode());
+  }
+  const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+  for (const host of ['picsum.photos', 'fastly.picsum.photos', 'commons.wikimedia.org', 'upload.wikimedia.org', 'thumb.wikimedia.org']) assert(csp.includes(`https://${host}`));
+  await pickerDialog.getByText('Global Assets', { exact: true }).click();
+  await pickerDialog.getByText('wave-mobile-light.webp', { exact: true }).waitFor();
+  assert.match(await pickerDialog.innerText(), /wave-mobile-light\.webp/);
+  await pickerDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   const save = async () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     try { await page.waitForURL(/#\/collections\/[^/]+$/); }
     catch (error) { throw new Error(`Save did not return to collection list: ${await page.locator('#workspace-error').textContent().catch(() => '')}; ${await page.locator('body').innerText().then(text => text.slice(-1200))}`, { cause: error }); }
   };
+  await page.goto(origin);
+  await page.getByRole('tree', { name: 'Collection List' }).getByText('Blog', { exact: true }).waitFor();
   const saved = path => readFile(join(project, path), 'utf8');
   const savedBytes = async path => Array.from(await readFile(join(project, path)));
   const output = {};
@@ -100,7 +151,7 @@ try {
         const options = page.getByRole('option');
         const unrelated = options.filter({ hasText: 'Temporary CMS search fixture' }).first();
         await unrelated.waitFor({ state: 'visible' });
-        await page.getByRole('searchbox', { name: 'Filter Options' }).fill('enhancers');
+        await page.getByRole('searchbox', { name: 'Filter Options' }).last().fill('enhancers');
         await unrelated.waitFor({ state: 'hidden' });
         const matchingOption = options.filter({ hasText: value });
         await matchingOption.click();
@@ -108,7 +159,7 @@ try {
     }
     if (label === 'Artwork') {
       const mediaList = page.locator('section[data-field-type="list"]').first();
-      await mediaList.getByRole('button', { name: 'Set Value' }).click();
+      if (await mediaList.getByRole('button', { name: 'Set Value' }).count()) await mediaList.getByRole('button', { name: 'Set Value' }).click();
       await mediaList.getByRole('button', { name: /Add/ }).click();
       const picker = page.locator('section[data-field-type="file"] input[type="file"]').first();
       await picker.setInputFiles({ name: 'new-art.png', mimeType: 'image/png', buffer: png });
@@ -167,7 +218,32 @@ try {
   await reopenedMetadata.waitFor({ state: 'hidden' });
   await field('Alt text').fill('Tagged new photo');
   await save();
+  // Create a published note, insert an existing Global Asset through the Body picker, then save it.
+  await open('Reviews & notes', 'New');
+  await field('Title').fill('Body image note');
+  await field('Topic').click();
+  await page.getByText('AI illustration', { exact: true }).last().click();
+  await field('Summary').fill('A body image picker round-trip.');
+  await page.getByRole('radio', { name: 'published', exact: true }).click();
+  const bodyField = page.locator('section[data-field-type="markdown"]');
+  if (await bodyField.getByRole('button', { name: 'Set Value' }).count()) await bodyField.getByRole('button', { name: 'Set Value' }).click();
+  const bodyEditor = bodyField.locator('[contenteditable=true]').first();
+  await bodyEditor.click();
+  await page.keyboard.type('A saved note with a shared image.');
+  await bodyField.getByRole('button', { name: 'Image', exact: true }).click();
+  const bodyPicker = page.getByRole('dialog');
+  await bodyPicker.getByText('Global Assets', { exact: true }).click();
+  await bodyPicker.getByText('wave-mobile-light.webp', { exact: true }).click();
+  await bodyPicker.getByRole('button', { name: 'Insert', exact: true }).click();
+  await page.getByLabel('Alt Text', { exact: true }).first().fill('Test landscape');
+  await field('Summary').click();
+  await bodyEditor.locator('img').first().evaluate(image => image.decode());
+  await save();
+  const bodyImagePath = 'src/content/artwork/body-image-note.md';
+  output[bodyImagePath] = await saved(bodyImagePath);
+  assert.match(output[bodyImagePath], /!\[Test landscape\]\(\/assets\/art\/wave-mobile-light\.webp\)/);
   for (const [id, original] of Object.entries(seeded)) {
+    if (id.endsWith('editor-plain-note') || id.endsWith('editor-empty-media')) continue;
     const group = id.split('/')[0];
     await open(group[0].toUpperCase() + group.slice(1), `${original.title} — ${original.status}`);
     const key = group === 'photography' ? 'alt' : 'summary';
@@ -291,13 +367,19 @@ try {
   assert.match(rss, /<pubDate>Tue, 04 Mar 2025 00:00:00 GMT<\/pubDate>/);
   assert.doesNotMatch(YAML.parse(output['settings/categories.yaml']).artworkTopics.join('|'), /CMS-added topic/);
   assert.match(await html('artwork/editor-work'), /\/isiltakan\/assets\/art\/wave-mobile-light.webp/);
+  assert.match(await html('artwork/editor-review'), /\/isiltakan\/assets\/art\/wave-mobile-light.webp/);
+  assert.match(await html('artwork/body-image-note'), /src="\/isiltakan\/assets\/art\/wave-mobile-light\.webp"/);
   assert.match(await html('artwork/new-artwork'), /\/isiltakan\/assets\/art\/new-art\.png/);
   assert.match(await html('photography/new-photography'), /new-photo\.[a-zA-Z0-9_-]+\.webp/);
   assert.deepEqual(await readFile(join(sandbox, 'dist/assets/art/new-art.png')), png);
   await assert.rejects(readFile(join(sandbox, 'dist', sidecarPath)), { code: 'ENOENT' });
   assert.match(await html('blog'), /Edited pages/);
   assert.doesNotMatch(await html('blog'), /Existing work|Existing review|New Blog/);
-  assert.doesNotMatch(await html('artwork'), /Existing report|Existing review/);
+  assert.doesNotMatch(await html('artwork'), /Existing report/);
+  assert.match(await html('artwork'), /Existing review/);
+  execFileSync(process.execPath, ['node_modules/astro/bin/astro.mjs', 'build', '--base', '/'], { cwd: sandbox, stdio: 'inherit' });
+  const rootReview = await readFile(join(sandbox, 'dist/artwork/editor-review/index.html'), 'utf8');
+  assert.match(rootReview, /src="\/assets\/art\/wave-mobile-light\.webp"/);
   console.log('Offline CMS saves, Markdown and YAML preservation, draft privacy and Astro rendering passed.');
 } finally {
   await browser?.close();

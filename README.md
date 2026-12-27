@@ -7,7 +7,7 @@ Astro static site; no runtime service, database, remote fonts or analytics. Run 
 1. Clone the repository. Open a terminal in the project folder. Use Node 24 and run `npm ci` once.
 2. Run `npm run cms`. Check the project path in the terminal.
 3. Open http://127.0.0.1:4179/ in Chrome or Edge. The editor loads that checkout directly. No folder selection, permissions dialog or GitHub login is needed.
-4. Choose **Blog**, **Artwork**, **Photography**, or **Settings**. Save your changes. New entries start as drafts. Set **Status** to **published** only when ready. Paper, report and topic fields use searchable relationship choices; select a publication or Blog title instead of typing its ID.
+4. Choose **Blog**, **Settings**, or the **Artwork** group. Artwork separates **Gallery**, **Reviews & notes**, and **Photography**; the two Artwork collections use the presence of the first media file to keep records in the correct list. New entries start as drafts. Set **Status** to **published** only when ready. Paper, report and topic fields use searchable relationship choices; select a publication or Blog title instead of typing its ID.
 5. In another terminal, run `npm run dev` to preview published entries. Drafts remain available in the editor only.
 6. Review `git status` and `git diff`. Check any new files, including media. Run `npm run build` before you commit. Commit only the files you intend to share. See [deployment](#deployment-and-path-base) before pushing.
 
@@ -26,6 +26,8 @@ Choose a file in the editor. You do not need to type its path.
 | Artwork → Gallery media file (images, audio or video) | `public/assets/art/` |
 | Photography → Photography image | `src/content/photography/uploads/` |
 | Blog or Artwork → Body | `src/content/blog/uploads/` or `src/content/artwork/uploads/` |
+
+Body image browsing offers existing shared images from `public/assets/art/` (Global Assets) and section-local files in `uploads/` (Entry Assets). Saved Markdown references to `/assets/...` are adjusted for the configured Astro base path. Gallery media remains a bare filename relative to `public/assets/art/`; Photography keeps `./uploads/...` paths. The optional **Stock assets** tab in Body is intentional online use only: it enables Lorem Picsum and Wikimedia Commons (and their image hosts). Picsum images are saved as remote Markdown URLs (hotlinks), so they require an internet connection when displayed; use a local upload if the image must be stored in this repository. Commons images are downloaded locally. Gallery and Photography only offer local files. All other editing, browsing local files and saving remain offline; no remote scripts are loaded. The editor Content Security Policy permits only those providers’ required image/API origins.
 
 Upload PNG, JPEG, GIF, WebP or AVIF images. The gallery also accepts MP3, OGG, MP4 and WebM files. Keep each save below 64 MiB after encoding (about 47 MiB of files). Rename files manually and update their references outside the editor.
 
