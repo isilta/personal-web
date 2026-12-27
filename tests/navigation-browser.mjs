@@ -12,7 +12,7 @@ const server = http.createServer((request, response) => {
   let file = path.join(root, 'dist', pathname);
   if (pathname.endsWith('/')) file = path.join(file, 'index.html');
   if (!file.startsWith(path.join(root, 'dist')) || !fs.existsSync(file)) { response.writeHead(404).end(); return; }
-  const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff': 'font/woff', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.xml': 'application/xml' };
+  const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff': 'font/woff', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.xml': 'application/rss+xml; charset=utf-8' };
   response.setHeader('content-type', mime[path.extname(file)] ?? 'application/octet-stream');
   fs.createReadStream(file).pipe(response);
 });
@@ -45,6 +45,20 @@ try {
   await system.goto(siteUrl('/'), { waitUntil: 'domcontentloaded' });
   if (await system.locator('html').getAttribute('data-theme') !== 'dark') throw new Error('system dark preference was not applied before module scripts');
   await system.close();
+
+  const feedPage = await browser.newPage();
+  await feedPage.goto(siteUrl('/blog/'));
+  const feedResponsePromise = feedPage.waitForResponse((response) => response.url().endsWith('/rss.xml'));
+  await feedPage.getByRole('link', { name: 'RSS', exact: true }).click();
+  await feedPage.waitForURL('**/rss.xml');
+  const feedResponse = await feedResponsePromise;
+  const feedXml = await feedResponse.text();
+  const feed = await feedPage.evaluate((xml) => { const document = new DOMParser().parseFromString(xml, 'application/xml'); return { title: document.querySelector('channel > title')?.textContent, items: [...document.querySelectorAll('channel > item')].map((item) => ({ title: item.querySelector('title')?.textContent, guid: item.querySelector('guid')?.textContent })), parserError: document.querySelector('parsererror')?.textContent }; }, feedXml);
+  if (feedResponse.status() !== 200 || !feedResponse.headers()['content-type']?.startsWith('application/rss+xml')) throw new Error(`RSS HTTP response: ${feedResponse.status()} ${feedResponse.headers()['content-type']}`);
+  if (!feed.title || feed.parserError) throw new Error(`RSS XML parse failed: ${feed.parserError ?? 'missing channel title'}`);
+  if (!feed.title?.includes('Blog and Artwork') || !feed.items.some((item) => item.title?.includes('Karolinska Institutet'))) throw new Error('RSS document did not parse with published blog and external entries');
+  if (feed.items.some((item) => /long way home|46,661/.test(item.title ?? ''))) throw new Error('RSS exposes a draft or sample');
+  await feedPage.close();
 
   const page = await browser.newPage({ viewport: { width: 1240, height: 900 } });
   await page.addInitScript(() => {

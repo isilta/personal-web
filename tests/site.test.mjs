@@ -14,20 +14,22 @@ test('content validation and root/subpath route integration', { timeout: 180000 
  try {
   succeeds('/','https://example.test');
   let sitemap=fs.readFileSync('dist/sitemap.xml','utf8'); assert.match(sitemap,/https:\/\/example\.test\/cv\//); assert.doesNotMatch(sitemap,/tokyo/);
+  let rss=fs.readFileSync('dist/rss.xml','utf8'); assert.match(rss,/<link>https:\/\/example\.test\/</); assert.match(rss,/https:\/\/example\.test\/blog\/example-research-note\//); assert.match(rss,/https:\/\/example\.test\/artwork\/wave\//); assert.match(rss,/https:\/\/ki\.se\/.*advancing-canine-genomics-through-collaboration/); assert.doesNotMatch(rss,/long way home|46,661|localhost/);
+  const orderedTitles=['Kanagawa in two lights','A rift in the tissue map','From Karolinska Institutet to UTokyo','Example: Notes on a quiet colour shift','Example: One wave in two lights','Example: Making a research question smaller']; const positions=orderedTitles.map(title=>rss.indexOf(`<title>${title}</title>`)); assert(positions.every((position,index)=>position>=0&&(index===0||position>positions[index-1])));
   assert.match(fs.readFileSync('dist/cv/index.html','utf8'),/Research experience/);
   const sub=build('/isiltakan/','https://example.test'); assert.equal(sub.status,0,sub.stdout+'\n'+sub.stderr);
   sitemap=fs.readFileSync('dist/sitemap.xml','utf8'); assert.match(sitemap,/https:\/\/example\.test\/isiltakan\/cv\//); assert.doesNotMatch(sitemap,/example\.test\/isiltakan\/isiltakan/);
-  assert.match(fs.readFileSync('dist/rss.xml','utf8'),/https:\/\/example\.test\/isiltakan\//);
+  rss=fs.readFileSync('dist/rss.xml','utf8'); assert.match(rss,/<link>https:\/\/example\.test\/isiltakan\/<\/link>/); assert.match(rss,/https:\/\/example\.test\/isiltakan\/blog\/example-research-note\//); assert.match(rss,/https:\/\/example\.test\/isiltakan\/artwork\/wave\//); assert.doesNotMatch(rss,/isiltakan\/isiltakan/);
   assert.match(fs.readFileSync('dist/robots.txt','utf8'),/Sitemap: \/isiltakan\/sitemap\.xml/);
   assert.match(fs.readFileSync('dist/cv/index.html','utf8'),/canonical[^>]+https:\/\/example\.test\/isiltakan\/cv\//);
   fs.writeFileSync(siteFile,originals.get(siteFile).replace('city: Stockholm','city: Helsinki').replace('display: Stockholm, Sweden','display: Helsinki, Finland').replace('timeZone: Europe/Stockholm','timeZone: Europe/Helsinki').replace('label: ORCID','label: Custom profile').replace('portrait: null','portrait: portrait.jpg'));
   fs.writeFileSync(pagesFile,originals.get(pagesFile).replace('Research experience','Research appointments').replace('Postdoctoral researcher','Research fellow'));
   fs.writeFileSync(photoFile,'---\ntitle: Fixture photo\nalt: Fixture landscape\nimage: ./reference-illustration.webp\nstatus: published\n---\n');
   fs.writeFileSync(draftFile,'---\ntitle: Fixture draft\nalt: Draft landscape\nimage: ./reference-illustration.webp\nstatus: draft\n---\n');
-  fs.writeFileSync(blogFile,'---\ntitle: Fixture local post\ntopic: Test\nsummary: Published local route fixture.\nstatus: published\n---\nFixture.\n');
+  fs.writeFileSync(blogFile,'---\ntitle: Fixture & <local> post\ntopic: Test\nsummary: Published local route & fixture <summary>.\nstatus: published\ndate: 2024-01-02T03:04:05Z\n---\nFixture.\n');
   succeeds('/','https://example.test');
   const html=fs.readFileSync('dist/cv/index.html','utf8'); assert.match(html,/Research appointments/); assert.match(html,/Research fellow/); const home=fs.readFileSync('dist/index.html','utf8'); assert.match(home,/Helsinki/); assert.equal((home.match(/Custom profile/g)||[]).length,2);
-  sitemap=fs.readFileSync('dist/sitemap.xml','utf8'); assert.match(sitemap,/photography\/test-published/); assert.match(sitemap,/blog\/test-local/); assert.doesNotMatch(sitemap,/test-draft/); const photoHtml=fs.readFileSync('dist/photography/test-published/index.html','utf8'); assert.match(photoHtml,/Fixture photo/); assert.match(photoHtml,/_astro\//);
+  sitemap=fs.readFileSync('dist/sitemap.xml','utf8'); assert.match(sitemap,/photography\/test-published/); assert.match(sitemap,/blog\/test-local/); assert.doesNotMatch(sitemap,/test-draft/); const feedFixture=fs.readFileSync('dist/rss.xml','utf8'); assert.match(feedFixture,/Fixture &amp; &lt;local&gt; post/); assert.match(feedFixture,/Published local route &amp; fixture &lt;summary&gt;\./); assert.match(feedFixture,/Tue, 02 Jan 2024 03:04:05 GMT/); const photoHtml=fs.readFileSync('dist/photography/test-published/index.html','utf8'); assert.match(photoHtml,/Fixture photo/); assert.match(photoHtml,/_astro\//);
   fs.writeFileSync(siteFile,originals.get(siteFile).replace('timeZone: Europe/Stockholm','timeZone: Invalid/Zone')); failsWith(/content\/site\.yaml: location\.timeZone/);
   fs.writeFileSync(siteFile,originals.get(siteFile).replace('  city: Stockholm\n','')); failsWith(/content\/site\.yaml.*location\.city/);
   fs.writeFileSync(siteFile,originals.get(siteFile).replace('https://ki.se/en/people/isil-takan','javascript:alert(1)')); failsWith(/content\/site\.yaml.*absolute HTTPS URL/);
@@ -41,5 +43,5 @@ test('content validation and root/subpath route integration', { timeout: 180000 
   for(const file of [photoFile,draftFile,blogFile])fs.rmSync(file,{force:true});
   const result=build('/',''); assert.equal(result.status,0,result.stdout+'\n'+result.stderr);
  }
- assert(fs.existsSync('src/content/photography/example.md')); assert.doesNotMatch(fs.readFileSync('dist/sitemap.xml','utf8'),/test-published|test-local/);
+ assert(fs.existsSync('src/content/photography/example.md')); assert.doesNotMatch(fs.readFileSync('dist/sitemap.xml','utf8'),/test-published|test-local/); const unconfiguredRss=fs.readFileSync('dist/rss.xml','utf8'); assert.match(unconfiguredRss,/Demo content showing one way/); assert.match(unconfiguredRss,/<guid isPermaLink="false">blog:example-research-note<\/guid>/); assert.doesNotMatch(unconfiguredRss,/localhost|127\.0\.0\.1|test-local/);
 });

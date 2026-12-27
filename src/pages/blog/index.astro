@@ -28,7 +28,7 @@ const formatDate = (date?: Date) => date?.toLocaleDateString('en', { year: 'nume
       <h2>{pages.blogArchiveLabel}</h2>
       {topics.map((topic) => <details class="topic"><summary>{topic} ({entries.filter(({ data }) => data.topic === topic).length})</summary>{entries.filter(({ data }) => data.topic === topic).map((entry) => <a href={`#entry-${entry.id}`}>{entry.data.title}</a>)}</details>)}
       <section><h2>{pages.blogArtworkLabel}</h2><a href={path('/artwork/')}>{pages.blogArtworkLink} →</a></section>
-      <section><h2>{pages.blogSubscribeLabel}</h2><a href={path('/rss.xml')}><Icon name="rss" /> {pages.blogFeedLabel}</a></section>
+      <section><h2>{pages.blogSubscribeLabel}</h2><a href={path('/rss.xml')} data-astro-reload><Icon name="rss" /> {pages.blogFeedLabel}</a></section>
     </aside>
   </div>
 </Shell>
