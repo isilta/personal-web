@@ -59,12 +59,15 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const listing = await page.goto(siteUrl('/blog/'));
     const listingText = (await page.locator('.blogpost').allInnerTexts()).join(' ');
+    // Include links inside collapsed topic archives, not just visible cards.
+    const blogText = await page.locator('main').textContent();
+    for (const title of ['Temporary media fixture', 'Temporary dated artwork media fixture', 'Published browser review fixture', 'Hidden browser fixture draft']) {
+      if (blogText.includes(title)) throw new Error(`Unexpected entry in Blog or its topic archive: ${title}`);
+    }
     if (listing?.status() !== 200 || !listingText.includes('Fixture article')) throw new Error('published local fixture is absent from blog listing');
     if (!(await page.locator('.blogpost h2').first().innerText()).includes('Fixture article')) throw new Error('newest dated fixture is not first in the Blog archive');
     await page.goto(siteUrl('/'));
     if (!(await page.locator('.newpost').innerText()).includes('Fixture article')) throw new Error('newest dated fixture was not selected for homepage Latest post');
-    await page.goto(siteUrl('/blog/'));
-    if (listingText.includes('Hidden browser fixture draft')) throw new Error('draft leaked into blog listing');
     await page.goto(siteUrl('/blog/browser-fixture/'));
     if (!(await page.locator('.tutorial').innerText()).includes('fixture code')) throw new Error('local article body missing');
     if (!(await page.locator('.tutorial img').evaluate((image) => image.complete && image.naturalWidth > 0))) throw new Error('Markdown body image failed to load');
@@ -77,6 +80,7 @@ try {
     if (!page.url().endsWith('/about/')) throw new Error(`Markdown internal relative link ${internalHref} navigated to ${page.url()}`);
     await page.goto(siteUrl('/artwork/'));
     const artworkText = await page.locator('main').innerText();
+    if (artworkText.includes('Fixture article with a deliberately long title')) throw new Error('Blog post appeared in Artwork');
     if (!artworkText.includes('Temporary media fixture')) throw new Error('published photo fixture missing from Artwork Gallery');
     if (!artworkText.includes('Published browser review fixture') || !artworkText.includes('A Test Film')) throw new Error('published review fixture missing from Reviews & notes');
     if (artworkText.includes('Who gets to sit in the judge') || artworkText.includes('The city Calvino')) throw new Error('sample reviews leaked into Artwork');
