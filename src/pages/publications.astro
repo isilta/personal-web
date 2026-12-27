@@ -1,4 +1,12 @@
 ---
-import Shell from '../layouts/Shell.astro'; import {publications,site} from '../data';
+import Shell from '../layouts/Shell.astro';
+import Icon from '../components/Icon.astro';
+import {publications,site} from '../data';
+const counts=new Map([...new Set(publications.map(p=>p.type))].map(type=>[type,publications.filter(p=>p.type===type).length]));
 ---
-<Shell title="Publications" active="publications"><header class="title"><h1>Selected <em>publications</em></h1></header><div class="directory">{publications.map((p:any)=><article id={p.id} class="project"><div><h2><a href={`https://doi.org/${p.doi}`}>{p.title}</a></h2><div class="tools">{p.venue} · {p.type} · {p.year}</div><p>{p.authors}</p><p>{p.summary}</p></div><span class="state">{p.year}</span></article>)}</div><p>{site.affiliations.map((a:any)=><a href={a.url}>{a.label} </a>)} · <a href={site.profiles[0].url}>ORCID</a></p></Shell>
+<Shell title="Publications" active="publications">
+  <header class="title"><h1>Selected <em>publications</em></h1></header>
+  <div class="filters" data-publication-filters role="group" aria-label="Filter publications" hidden><button type="button" data-filter="all" aria-pressed="true">All ({publications.length})</button>{[...counts].map(([type,count])=><button type="button" data-filter={type} aria-pressed="false">{type==='Preprint'?'Preprints':`${type}s`} ({count})</button>)}</div>
+  <div class="directory">{publications.map(p=>{const kind=p.type==='Preprint'?'Preprint':'Article';const citation=`${p.authors} (${p.year}). ${p.title}. ${p.venue}. https://doi.org/${p.doi}`;return <article id={p.id} class="project pub" data-publication-type={p.type} data-status={p.type}><div class="prmark"><Icon name={kind==='Preprint'?'paper':'book'}/></div><div><h2><a href={`https://doi.org/${p.doi}`}>{p.title}</a></h2><div class="tools">{p.venue} · {p.type}<span class="year-narrow"> · {p.year}</span></div><div class="pub-authors">{p.authors}</div><p>{p.summary}</p><div class="prlinks"><a href={`https://doi.org/${p.doi}`}>{kind}</a>{p.data&&<a href={p.data}>Data</a>}{p.code&&<a href={p.code}>Code</a>}<details><summary>Cite</summary><p>{citation}</p></details></div></div><span class="state">{p.year}</span></article>})}</div>
+  <p class="reuse">{site.affiliations.map(a=><a href={a.url}>{a.label} </a>)} · <a href={site.profiles[0].url}>{site.profiles[0].label}</a></p>
+</Shell>

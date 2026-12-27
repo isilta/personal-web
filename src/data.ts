@@ -6,6 +6,7 @@ import researchSource from '../content/research.yaml?raw';
 import publicationsSource from '../content/publications.yaml?raw';
 
 const httpsUrl = z.string().refine((value) => { try { return new URL(value).protocol === 'https:'; } catch { return false; } }, 'must be an absolute HTTPS URL');
+const iconName = z.enum(['home','cv','research','cells','tree','publications','paper','blog','about','artwork','photo','contact','orcid','rss','clock','heart']);
 const siteSchema = z.object({
   name: z.string().min(1), role: z.string().min(1),
   location: z.object({ city: z.string().min(1), display: z.string().min(1), timeZone: z.string().min(1), clockLabel: z.string().min(1) }),
@@ -13,11 +14,14 @@ const siteSchema = z.object({
   affiliations: z.array(z.object({ label: z.string().min(1), name: z.string().min(1), url: httpsUrl })).min(1),
   profiles: z.array(z.object({ label: z.string().min(1), name: z.string().min(1), url: httpsUrl })).min(1),
   portrait: z.string().regex(/^(?!\.{1,2}$)[^/\\:]+$/, 'must be a local filename under public/assets').nullable(),
-  navigation: z.array(z.object({ label: z.string().min(1), path: z.string().startsWith('/') })).min(1),
+  greeting: z.string().default('Hello'),
+  badge: z.object({ url: httpsUrl, stamp: z.string().min(1) }).default({ url: 'https://orcid.org/0000-0002-0269-6625', stamp: 'BIOINFO' }),
+  labels: z.object({ research: z.string().default('Selected research'), latestPost: z.string().default('Latest post'), currently: z.string().default('Currently'), artwork: z.string().default('Artwork'), linkBadge: z.string().default('Link to me') }).default({ research: 'Selected research', latestPost: 'Latest post', currently: 'Currently', artwork: 'Artwork', linkBadge: 'Link to me' }),
+  navigation: z.array(z.object({ label: z.string().min(1), path: z.string().startsWith('/'), icon: iconName.default('paper'), shortLabel: z.string().min(1).optional() })).min(1),
   intro: z.string().min(1), currentInterests: z.array(z.object({ text: z.string().min(1), href: z.string().min(1) })), footer: z.string().min(1),
 });
 const pagesSchema = z.object({ about: z.string().min(1), cvSummary: z.string().min(1), cvExperienceLabel: z.string().min(1), cvExperience: z.array(z.object({ role: z.string().min(1), organization: z.string().min(1), description: z.string().min(1) })).min(1), cvPublicationsLabel: z.string().min(1), contactText: z.string().min(1) });
-const researchSchema = z.array(z.object({ id: z.string().min(1), title: z.string().min(1), field: z.string().min(1), methods: z.string().min(1), icon: z.string().min(1), intro: z.string().min(1), detail: z.string().min(1), paper: z.string().optional(), note: z.string().optional() }));
+const researchSchema = z.array(z.object({ id: z.string().min(1), title: z.string().min(1), field: z.string().min(1), methods: z.string().min(1), icon: iconName, intro: z.string().min(1), detail: z.string().min(1), paper: z.string().optional(), note: z.string().optional() }));
 const publicationSchema = z.array(z.object({ id: z.string().min(1), type: z.string().min(1), year: z.number().int(), venue: z.string().min(1), authors: z.string().min(1), title: z.string().min(1), summary: z.string().min(1), doi: z.string().min(1), data: httpsUrl.optional(), code: httpsUrl.optional() }));
 export type Site = z.infer<typeof siteSchema>;
 export type Pages = z.infer<typeof pagesSchema>;

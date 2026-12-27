@@ -4,7 +4,7 @@ Astro static site; no runtime service, database, remote fonts or analytics. Run 
 
 ## Editing
 
-- `content/site.yaml`: name, role, affiliations, profile links, location and IANA time zone, navigation labels, intro, interests and footer. Use `affiliations` as generic `{label,name,url}` records; configured profile/affiliation URLs must be HTTPS. `email` is separately validated. Invalid fields and time zones fail the build with the source YAML path and field name; use a valid IANA name, e.g. `Europe/Helsinki`. YAML schemas also validate required page/research/publication fields and research-to-publication references.
+- `content/site.yaml`: name, role, affiliations, profile links, location and IANA time zone, greeting, badge target/stamp, section labels, navigation labels and icon names, intro, interests and footer. Nav icons are independent from labels (for example `{ label: Work, path: /research/, icon: research }`); supported icon names are validated. Use `affiliations` as generic `{label,name,url}` records; configured profile/affiliation URLs must be HTTPS. `email` is separately validated. Invalid fields and time zones fail the build with the source YAML path and field name; use a valid IANA name, e.g. `Europe/Helsinki`. YAML schemas also validate required page/research/publication fields and research-to-publication references.
 - `content/pages.yaml`: about/CV/contact text, CV section labels and experience records. Edit `cvExperience` (each item has `role`, `organization`, and `description`) rather than editing the Astro template.
 - `content/research.yaml` and `content/publications.yaml`: research and paper collections.
 - `src/content/blog/*.md`, `artwork/*.md`: Markdown entries. Missing status defaults to draft; only `status: published` generates routes, homepage entries or RSS items. Samples/drafts remain out of production.
@@ -56,4 +56,4 @@ Get approval for bio, CV, affiliation, email and all publication details; confir
 
 ## Design credit
 
-Adapted from the local Ink reference design. Bundled Caveat and DM Mono include OFL licence text. Unlicensed Biz Fineliner font binaries were not copied; handwritten headings use the bundled Caveat font. The photo example is explicitly marked as an AI illustration.
+Adapted from the user-supplied local Ink reference design and assets. The supplied Biz Fineliner font is bundled locally for the Ink heading/navigation lettering; this attribution makes no additional licence claim. Bundled Caveat and DM Mono include their OFL licence text. The photo example is explicitly marked as an AI illustration.

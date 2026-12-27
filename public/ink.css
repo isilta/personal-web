@@ -1,15 +1,16 @@
 /* Işıl Takan · adapted from Gökay’s Ink template */
+@font-face{font-family:Ink;src:url(assets/biz-fineliner.woff) format("woff");font-display:swap}
 @font-face{font-family:Notes;src:url(assets/Caveat_400Regular.woff) format("woff");font-display:swap}
 @font-face{font-family:Mono;src:url(assets/DMMono_400Regular.woff) format("woff");font-display:swap}
 :root{
  --paper:#fffefb;--outer:#f4f3ef;--ink:#222222;--muted:#595959;
  --red:#b53225;--link:#1845a3;--visited:#5d3881;--dash:#9b9b93;--wash:#efeeea;
- --hand:Notes,'Arial Narrow',sans-serif;--pen:Notes,cursive;--mono:Mono,monospace;--draw:none;
+ --hand:Ink,'Arial Narrow',sans-serif;--pen:Notes,cursive;--mono:Mono,monospace;--draw:none;
 }
 *{box-sizing:border-box}
 html{scroll-padding-top:20px}
 body{margin:0;background:radial-gradient(#39362d21 .7px,transparent 1px) 1px 1px/5px 5px,var(--outer);color:var(--ink);font:15px/1.6 Verdana,Arial,sans-serif}
-html.night{--paper:#202021;--outer:#141414;--ink:#f3f0e2;--muted:#c0bdb4;--red:#ff8c76;--link:#9fbfff;--visited:#cfbafa;--dash:#83807b;--wash:#303032;--draw:invert(1) hue-rotate(180deg)}
+html[data-theme=dark]{--paper:#202021;--outer:#141414;--ink:#f3f0e2;--muted:#c0bdb4;--red:#ff8c76;--link:#9fbfff;--visited:#cfbafa;--dash:#83807b;--wash:#303032;--draw:invert(1) hue-rotate(180deg)}
 h1,h2,h3,p,ol,ul,figure,pre,dl,dd,hr{margin:0}
 h1,h2,h3,.tab,.ribbon{font-family:var(--hand);line-height:1.16;font-weight:400;letter-spacing:.035em}
 h1{font-size:45px;-webkit-text-stroke:.35px}
@@ -38,8 +39,8 @@ hr{height:8px;background:url(assets/rule.svg) center/100% 100% no-repeat;border:
 .ribbon>*+*{border-left:1.4px solid var(--ink)}
 .ribbon>.lamp{padding-right:8px}
 .ribbon .mark{width:20px;height:20px}
-.lamp .mark-sun,.dark,.night .lamp .mark-moon,.night .day{display:none}
-.night .lamp .mark-sun,.night .dark{display:inline-block}
+.lamp .mark-sun,.dark,html[data-theme=dark] .lamp .mark-moon,html[data-theme=dark] .day{display:none}
+html[data-theme=dark] .lamp .mark-sun,html[data-theme=dark] .dark{display:inline-block}
 .status{position:relative;justify-content:space-between;font:13px/1.5 var(--mono);padding:9px 5px}
 .status:before,.status:after{content:"";position:absolute;top:-3px;left:0;right:0;height:7px;background:url(assets/rule.svg) center/100% 100% no-repeat;filter:var(--draw)}
 .status:after{bottom:-2px;top:auto;transform:rotate(180deg);height:5px}
@@ -200,7 +201,7 @@ h1 em{display:inline-block}
 .tutorial li::marker{color:var(--red)}
 @page{size:A4;margin:13mm 16mm}
 @media print{
- html.night,:root{--ink:#1f2020;--paper:#fff;--link:#1a4494;--muted:#494949;--draw:none}
+ html[data-theme=dark],:root{--ink:#1f2020;--paper:#fff;--link:#1a4494;--muted:#494949;--draw:none}
  body,.site{background:white;color:#111;min-height:0;border:0;padding:0}
  .mast,.status,.lane,footer,.skip,.cv .pdf,.codebar button,.contents,.back{display:none!important}
  .site,.book,main{display:block;width:100%;margin:0;padding:0}
@@ -219,10 +220,12 @@ h1 em{display:inline-block}
  .cv .profilelinks{gap:4pt 12pt}
 }
 
-/* Keep the selected work frame still between slides. */
-.viewer{display:grid}
-.slide{grid-area:1/1}
-.viewer .slide[hidden]{display:block!important;visibility:hidden}
+/* Unenhanced cards stay readable when JavaScript is unavailable. */
+.viewer{display:block}
+.viewer .slide+.slide{margin-top:24px}
+/* Apply the shared cell only after carousel initialization succeeds. */
+.reel[data-enhanced] .viewer{display:grid}
+.reel[data-enhanced] .slide{grid-area:1/1;margin-top:0}
 .out{display:inline-block;font:13px var(--mono);text-decoration:none}
 @media screen and (max-width:980px){
  .site{padding-inline:20px}
