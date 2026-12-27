@@ -8,5 +8,29 @@ cvExperience:
   - role: Postdoctoral researcher
     organization: Karolinska Institutet
     description: Research on transcription start sites, enhancer activity and breast tissue.
+    period: 2023 to present
+cvEducationLabel: Education
+cvMethodsLabel: Methods
+cvEducation:
+  - degree: PhD
+    institution: Dokuz Eylül University
+    year: "2022"
+    description: İzmir Biomedicine and Genome Institute. Comparative analysis of cancer pathways across species.
+cvMethods: Spatial transcriptomics, CAGE data analysis, comparative genomics, phylogenetics, network analysis and text mining.
 cvPublicationsLabel: Selected publications
 contactText: "For questions about a paper or a possible collaboration, email is the easiest way to reach me."
+blogTitle: My blog
+blogIntro: Things I left out of the paper, small observations and the occasional story from the way home.
+blogEmpty: No entries yet.
+blogEndnote: That’s the whole archive so far.
+blogArchiveLabel: Archive
+blogArtworkLabel: Art & reviews
+blogArtworkLink: Browse Artwork
+blogSubscribeLabel: Subscribe
+blogFeedLabel: RSS feed
+artworkTitle: Artwork
+artworkIntro: A small collection of images, reviews and notes.
+artworkGalleryLabel: Gallery
+artworkReviewsLabel: Reviews & notes
+artworkGalleryEmpty: No published artwork or photographs yet.
+artworkReviewsEmpty: No published reviews or notes yet.

@@ -1,4 +1,15 @@
 ---
-import Shell from '../layouts/Shell.astro'; import {site,pages} from '../data';
+import Shell from '../layouts/Shell.astro';
+import { site, pages } from '../data';
 ---
-<Shell title="About" active="about"><header class="title"><h1>About <em>me</em></h1></header><article class="story"><p>{pages.about}</p><h2>Elsewhere</h2>{site.profiles.map((p:any)=><p><a href={p.url}>{p.label}: {p.name}</a></p>)}<h2 id="site">About this site</h2><p>Design adapted from the Ink template by Gökay. The bundled Caveat and DM Mono fonts include their OFL licences. Artwork is labelled in its gallery.</p></article></Shell>
+<Shell title="About" active="about">
+  <header class="title"><h1>About <em>me</em></h1></header>
+  <div class="about">
+    <article class="story">
+      <h2>About</h2>
+      {pages.about.split(/\n\s*\n/).map((paragraph) => <p>{paragraph}</p>)}
+      <section id="site" class="reuse"><h2>About this site</h2><p>Design adapted from the Ink template. Site content and labels are maintained in editable YAML and Markdown files.</p></section>
+    </article>
+    <aside class="rail"><div class="identity"><div class="face fallback" aria-label="Portrait unavailable"><span aria-hidden="true">{site.name.split(' ').map((part) => part[0]).join('')}</span></div><div class="who"><b>{site.name}</b><div>{site.role}</div><div>{site.location.display}</div></div></div><section><h2>Elsewhere</h2>{site.profiles.map((profile) => <p><a href={profile.url}>{profile.label}</a></p>)}</section><section><h2>Affiliations</h2>{site.affiliations.map((item) => <p><a href={item.url}>{item.name}</a></p>)}</section></aside>
+  </div>
+</Shell>

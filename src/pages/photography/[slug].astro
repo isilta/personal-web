@@ -1,5 +1,19 @@
 ---
-import Shell from '../../layouts/Shell.astro'; import {Image} from 'astro:assets'; import {getCollection,render} from 'astro:content';
-export async function getStaticPaths(){return (await getCollection('photography')).filter(e=>e.data.status==='published').map(entry=>({params:{slug:entry.id},props:{entry}}))};const {entry}=Astro.props;const {Content}=await render(entry);
+import Shell from '../../layouts/Shell.astro';
+import { Image } from 'astro:assets';
+import { getCollection, render } from 'astro:content';
+export async function getStaticPaths() { return (await getCollection('photography')).filter((entry) => entry.data.status === 'published').map((entry) => ({ params: { slug: entry.id }, props: { entry } })); }
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+const base = import.meta.env.BASE_URL;
+const info = [entry.data.date?.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }), entry.data.location, entry.data.credit].filter(Boolean);
 ---
-<Shell title={entry.data.title} active="photography"><article class="story"><header class="title"><h1>{entry.data.title}</h1></header><figure><Image src={entry.data.image} alt={entry.data.alt} widths={[480,800,1200]} sizes="(max-width: 700px) 100vw, 800px" style={`object-position:${entry.data.focalPoint}`}/><figcaption>{entry.data.caption}{entry.data.credit&&` · ${entry.data.credit}`}{entry.data.location&&` · ${entry.data.location}`}</figcaption></figure><Content /></article></Shell>
+<Shell title={entry.data.title} active="photography" description={entry.data.caption ?? entry.data.alt}>
+  <article class="article-shell">
+    <header class="posthead"><a class="back" href={`${base}photography/`}>← Photography</a><h1>{entry.data.title}</h1>{entry.data.caption && <p>{entry.data.caption}</p>}{info.length > 0 && <div class="postmeta">{info.map((item, index) => <>{index > 0 && <i>/</i>}{item}</>)}</div>}</header>
+    <figure class="piece photo-piece"><Image src={entry.data.image} alt={entry.data.alt} widths={[480, 800, 1200]} sizes="(max-width: 700px) 100vw, 800px" style={`object-position:${entry.data.focalPoint}`} /><figcaption>{entry.data.alt}{entry.data.credit && <> · {entry.data.credit}</>}</figcaption></figure>
+    {headings.length > 1 && <nav class="contents" aria-label="In this photograph"><h2>In this photograph</h2><ol>{headings.map((heading) => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ol></nav>}
+    <div class="tutorial"><Content /></div>
+    <p class="return"><a href={`${base}photography/`}>← All photographs</a></p>
+  </article>
+</Shell>

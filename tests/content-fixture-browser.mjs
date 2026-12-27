@@ -1,0 +1,105 @@
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+
+const root = process.cwd();
+const blogFixture = path.join(root, 'src/content/blog/browser-fixture.md');
+const draftFixture = path.join(root, 'src/content/blog/browser-draft.md');
+const photoFixture = path.join(root, 'src/content/photography/browser-fixture.md');
+const reviewFixture = path.join(root, 'src/content/artwork/browser-review-fixture.md');
+const articleReferenceFixture = path.join(root, 'src/content/blog/test-reference-two-numbers.md');
+const fixturePaths = [blogFixture, draftFixture, photoFixture, reviewFixture, articleReferenceFixture];
+const sourceArticle = path.join(root, 'src/content/blog/two-numbers.md');
+const basePath = process.env.BASE_PATH ?? '/';
+const siteUrl = (route = '/') => `http://127.0.0.1:4180${basePath}${route.startsWith('/') ? route.slice(1) : route}`;
+const runBuild = (base = '/') => {
+  const result = spawnSync('npm', ['run', 'build'], { cwd: root, encoding: 'utf8', env: { ...process.env, ASTRO_BASE: base } });
+  if (result.status !== 0) throw new Error(`fixture build failed\n${result.stdout}\n${result.stderr}`);
+};
+// Refuse collisions before entering cleanup, and own only files created here.
+for (const file of fixturePaths) if (fs.existsSync(file)) throw new Error(`refusing to overwrite existing content source: ${file}`);
+const createdPaths = [];
+function writeFixture(file, content) {
+  fs.writeFileSync(file, content, { flag: 'wx' });
+  createdPaths.push(file);
+}
+let server;
+let browser;
+try {
+  writeFixture(blogFixture, `---\ntitle: Fixture article with a deliberately long title for responsive layout\ntopic: Browser fixture\nsummary: Temporary browser-only published post used to test real local details.\nstatus: published\ndate: 2026-01-03\norder: 1\n---\n## Overview\nA paragraph with an [internal link](../../about/) that must resolve at the site root.\n\n## Details\n- One list item\n- Another list item\n\n\`\`\`text\nfixture code\n\`\`\`\n\n| Field | Value |\n| --- | --- |\n| Example | Works |\n`);
+  writeFixture(draftFixture, `---\ntitle: Hidden browser fixture draft\ntopic: Browser fixture\nsummary: This must not appear in the generated archive.\nstatus: draft\n---\nPrivate test prose.\n`);
+  writeFixture(photoFixture, `---\ntitle: Temporary media fixture\nalt: Temporary local fixture media asset, not a published photograph.\nimage: ./reference-illustration.webp\nstatus: published\ncaption: Temporary test caption.\ncredit: Temporary fixture asset\ndate: 2026-01-03\nlocation: Test location\nfocalPoint: 40% 50%\n---\nTemporary fixture page content.\n`);
+  writeFixture(reviewFixture, `---\ntitle: Published browser review fixture\ntopic: Film review\nsummary: A published review summary for the Artwork column.\nstatus: published\norder: 1\nreview:\n  kind: film\n  work: A Test Film\n  credit: Directed by Test Director\n  label: "2026"\n---\nPublished fixture review body.\n`);
+  const draftArticle = fs.readFileSync(sourceArticle, 'utf8');
+  if (!/^status: draft$/m.test(draftArticle)) throw new Error('two-numbers source is not the expected protected draft');
+  writeFixture(articleReferenceFixture, draftArticle.replace(/^status: draft$/m, 'status: published'));
+  runBuild(basePath);
+  server = http.createServer((request, response) => {
+    let pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    if (basePath !== '/' && pathname.startsWith(basePath)) pathname = pathname.slice(basePath.length - 1);
+    let file = path.join(root, 'dist', pathname);
+    if (pathname.endsWith('/')) file = path.join(file, 'index.html');
+    if (!file.startsWith(path.join(root, 'dist')) || !fs.existsSync(file)) { response.writeHead(404).end(); return; }
+    const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff': 'font/woff', '.woff2': 'font/woff2', '.xml': 'application/xml' };
+    response.setHeader('content-type', types[path.extname(file)] ?? 'application/octet-stream');
+    fs.createReadStream(file).pipe(response);
+  });
+  await new Promise((resolve) => server.listen(4180, '127.0.0.1', resolve));
+  browser = await chromium.launch({ headless: true });
+  for (const width of [390, 1240]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    const listing = await page.goto(siteUrl('/blog/'));
+    const listingText = (await page.locator('.blogpost').allInnerTexts()).join(' ');
+    if (listing?.status() !== 200 || !listingText.includes('Fixture article')) throw new Error('published local fixture is absent from blog listing');
+    if (listingText.includes('Hidden browser fixture draft')) throw new Error('draft leaked into blog listing');
+    await page.goto(siteUrl('/blog/browser-fixture/'));
+    if (!(await page.locator('.tutorial').innerText()).includes('fixture code')) throw new Error('local article body missing');
+    if (await page.locator('.contents a').count() !== 2 || !(await page.locator('.tutorial table').count())) throw new Error('article headings/table were not rendered');
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error(`fixture article overflows at ${width}px`);
+    const internalLink = page.locator('.tutorial a').filter({ hasText: 'internal link' });
+    const internalHref = await internalLink.getAttribute('href');
+    await internalLink.click();
+    await page.waitForURL('**/about/');
+    if (!page.url().endsWith('/about/')) throw new Error(`Markdown internal relative link ${internalHref} navigated to ${page.url()}`);
+    await page.goto(siteUrl('/artwork/'));
+    const artworkText = await page.locator('main').innerText();
+    if (!artworkText.includes('Temporary media fixture')) throw new Error('published photo fixture missing from Artwork Gallery');
+    if (!artworkText.includes('Published browser review fixture') || !artworkText.includes('A Test Film')) throw new Error('published review fixture missing from Reviews & notes');
+    if (artworkText.includes('Who gets to sit in the judge') || artworkText.includes('The city Calvino')) throw new Error('sample reviews leaked into Artwork');
+    if (await page.locator('.art-reviews .art-entry').count() !== 1) throw new Error('empty or sample review card rendered');
+    if (await page.locator('.art-gallery .photo-entry img').first().evaluate((image) => image.complete && image.naturalWidth > 0) === false) throw new Error('Artwork photo fixture image failed to load');
+    await page.goto(siteUrl('/photography/'));
+    if (!(await page.locator('.photo-card').innerText()).includes('Temporary media fixture')) throw new Error('published photo fixture missing from direct listing');
+    if (await page.locator('.tab[aria-current="page"]').innerText() !== 'Artwork') throw new Error('photography route does not mark Artwork navigation current');
+    await page.goto(siteUrl('/blog/test-reference-two-numbers/'));
+    if (!(await page.locator('.tutorial').innerText()).includes('You’d think I could answer that in one line.')) throw new Error('matched two-numbers article fixture body missing');
+    if (!(await page.locator('.posthead h1').innerText()).includes('46,661 or 9,787') || await page.locator('.citation').count() !== 1) throw new Error('two-numbers reference title or paper relation missing');
+    await page.screenshot({ path: `artifacts/output-two-numbers-${width}.png`, fullPage: true });
+    const reference = await browser.newPage({ viewport: { width, height: 900 } });
+    await reference.goto(pathToFileURL(path.join(root, 'references/site/two-numbers.html')).href);
+    await reference.screenshot({ path: `artifacts/reference-two-numbers-${width}.png`, fullPage: true });
+    await reference.close();
+    await page.goto(siteUrl('/photography/browser-fixture/'));
+    if (!(await page.locator('.photo-piece img').evaluate((image) => image.complete && image.naturalWidth > 0))) throw new Error('fixture photo image failed to load');
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error(`fixture photo overflows at ${width}px`);
+    if (width === 390) await page.screenshot({ path: 'artifacts/output-photo-fixture-390.png', fullPage: true });
+    if (width === 1240) await page.screenshot({ path: 'artifacts/output-photo-fixture-1240.png', fullPage: true });
+    await page.close();
+  }
+  const nojs = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 900 } });
+  await nojs.goto(siteUrl('/blog/browser-fixture/'));
+  if (!(await nojs.locator('.tutorial').innerText()).includes('fixture code')) throw new Error('no-JS article body absent');
+  await nojs.screenshot({ path: 'artifacts/output-blog-fixture-390-nojs.png', fullPage: true });
+  await nojs.goto(siteUrl('/photography/browser-fixture/'));
+  if (!(await nojs.locator('.photo-piece img').evaluate((image) => image.complete && image.naturalWidth > 0))) throw new Error('no-JS fixture photo image failed to load');
+  await nojs.close();
+  console.log('Temporary published blog/photo/review fixtures and exact two-numbers draft copy passed at 390px and 1240px; production drafts excluded; no-JS local article passed.');
+} finally {
+  await browser?.close();
+  if (server) await new Promise((resolve) => server.close(resolve));
+  for (const file of createdPaths) fs.rmSync(file, { force: true });
+  runBuild('/');
+}

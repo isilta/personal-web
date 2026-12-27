@@ -1,6 +1,40 @@
 ---
 import Shell from '../../layouts/Shell.astro';
+import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
-const base=import.meta.env.BASE_URL;const entries=(await getCollection('artwork')).filter(entry=>entry.data.status==='published').sort((a,b)=>a.data.order-b.data.order);
+import { pages } from '../../data';
+const base = import.meta.env.BASE_URL;
+const artwork = (await getCollection('artwork')).filter((entry) => entry.data.status === 'published').sort((a, b) => a.data.order - b.data.order);
+const photographs = (await getCollection('photography')).filter((entry) => entry.data.status === 'published').sort((a, b) => a.data.title.localeCompare(b.data.title));
+const gallery = artwork.filter((entry) => (entry.data.media?.length ?? 0) > 0);
+const reviews = artwork.filter((entry) => !entry.data.media?.length && entry.data.review);
 ---
-<Shell title="Artwork" active="artwork"><header class="title"><h1>Art &amp; <em>experiments</em></h1></header><div class="artwork"><section><div class="row-title"><h2>Gallery</h2><hr/></div>{entries.map(entry=>{const image=entry.data.media?.[0];return <article class="art-entry"><a class="art-link" href={`${base}artwork/${entry.id}/`} tabindex="-1" aria-hidden="true">{image&&<figure class="piece"><img src={`${base}assets/art/${image.file}`} alt="" loading="lazy"/></figure>}</a><h3><a href={`${base}artwork/${entry.id}/`}>{entry.data.title}</a></h3><div class="tiny">{entry.data.topic}{(entry.data.media?.length??0)>1?` · ${entry.data.media?.length} images`:''}</div><p>{entry.data.summary}</p></article>})}</section></div></Shell>
+<Shell title={pages.artworkTitle} active="artwork">
+  <header class="title"><h1>{pages.artworkTitle}</h1>{pages.artworkIntro && <p>{pages.artworkIntro}</p>}</header>
+  <div class="artwork">
+    <section class="art-gallery">
+      <div class="row-title"><h2>{pages.artworkGalleryLabel}</h2><hr /></div>
+      {gallery.length || photographs.length ? (
+        <div>
+          {gallery.map((entry) => { const image = entry.data.media![0]; return <article class="art-entry">
+            <a class="art-link" href={`${base}artwork/${entry.id}/`}><figure class="piece"><img src={`${base}assets/art/${image.file}`} alt={image.alt} loading="lazy" /></figure></a>
+            <h3><a href={`${base}artwork/${entry.id}/`}>{entry.data.title}</a></h3><div class="tiny">{entry.data.topic}</div>
+          </article>; })}
+          {photographs.map((entry) => <article class="art-entry photo-entry">
+            <a class="art-link" href={`${base}photography/${entry.id}/`}><figure class="piece"><Image src={entry.data.image} alt={entry.data.alt} widths={[360, 720]} sizes="(max-width: 700px) 100vw, 360px" loading="lazy" /></figure></a>
+            <h3><a href={`${base}photography/${entry.id}/`}>{entry.data.title}</a></h3><div class="tiny">Photography</div>
+          </article>)}
+        </div>
+      ) : <p class="empty-state">{pages.artworkGalleryEmpty}</p>}
+    </section>
+    <section class="art-reviews">
+      <div class="row-title"><h2>{pages.artworkReviewsLabel}</h2><hr /></div>
+      {reviews.length ? reviews.map((entry) => <article class="art-entry review">
+        <div class="postmeta">{entry.data.review!.kind === 'film' ? 'Film review' : entry.data.review!.kind === 'book' ? 'Book review' : entry.data.review!.kind === 'essay' ? 'Essay' : 'Note'}{entry.data.review!.label && ` · ${entry.data.review!.label}`}</div>
+        <h3><a href={`${base}artwork/${entry.id}/`}>{entry.data.title}</a></h3>
+        <p>{entry.data.review!.work && <cite>{entry.data.review!.work}</cite>}{entry.data.review!.credit && <> · {entry.data.review!.credit}</>}</p>
+        <p>{entry.data.summary}</p><a class="read" href={`${base}artwork/${entry.id}/`} aria-label={`Read ${entry.data.review!.kind} review → ${entry.data.title}`}>Read {entry.data.review!.kind === 'other' ? 'note' : entry.data.review!.kind === 'essay' ? 'essay' : 'review'} →</a>
+      </article>) : <p class="empty-state">{pages.artworkReviewsEmpty}</p>}
+    </section>
+  </div>
+</Shell>

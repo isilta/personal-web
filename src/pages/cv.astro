@@ -2,4 +2,41 @@
 import Shell from '../layouts/Shell.astro';
 import { site, pages, publications } from '../data';
 ---
-<Shell title="CV" active="cv"><article class="cv"><header class="cvtop"><div><h1>{site.name}</h1><p class="role">{site.role} · {site.location.display}</p></div><button onclick="window.print()">Print CV</button></header><div class="profilelinks">{site.email&&<a href={`mailto:${site.email}`}>{site.email}</a>}{site.profiles.map((profile)=><a href={profile.url}>{profile.label}</a>)}</div><p class="summary">{pages.cvSummary}</p><h2>{pages.cvExperienceLabel}</h2>{pages.cvExperience.map((experience)=><section><p><strong>{experience.role}, {experience.organization}.</strong> {experience.description}</p></section>)}<h2>{pages.cvPublicationsLabel}</h2>{publications.map((publication)=><p>{publication.authors} ({publication.year}). <a href={`https://doi.org/${publication.doi}`}>{publication.title}</a>. <i>{publication.venue}</i>.</p>)}</article></Shell>
+<Shell title="CV" active="cv">
+  <article class="cv">
+    <header class="cvtop">
+      <div><h1>{site.name}</h1><p class="role">{site.role} · {site.location.display}</p></div>
+      <button type="button" onclick="window.print()">Print CV</button>
+    </header>
+    <div class="profilelinks">
+      <a href={`mailto:${site.email}`}>{site.email}</a>
+      {site.profiles.map((profile) => <a href={profile.url}>{profile.label}</a>)}
+    </div>
+    <p class="summary">{pages.cvSummary}</p>
+
+    <div class="row-title"><h2>{pages.cvExperienceLabel}</h2><hr /></div>
+    {pages.cvExperience.map((experience) => <section>
+      <h3>{experience.role}{experience.period && <time>{experience.period}</time>}</h3>
+      <p><strong>{experience.organization}.</strong> {experience.description}</p>
+    </section>)}
+
+    {pages.cvEducation?.length ? <>
+      <div class="row-title"><h2>{pages.cvEducationLabel}</h2><hr /></div>
+      {pages.cvEducation.map((education) => <section>
+        <h3>{education.degree}, {education.institution}{education.year && <time>{education.year}</time>}</h3>
+        {education.description && <p>{education.description}</p>}
+      </section>)}
+    </> : null}
+
+    {pages.cvMethods && <>
+      <div class="row-title"><h2>{pages.cvMethodsLabel}</h2><hr /></div>
+      <p>{pages.cvMethods}</p>
+    </>}
+
+    <div class="row-title"><h2>{pages.cvPublicationsLabel}</h2><hr /></div>
+    {publications.map((publication) => <section class="cv-paper">
+      <p>{publication.authors} ({publication.year}). <a href={`https://doi.org/${publication.doi}`}>{publication.title}</a>. <i>{publication.venue}</i>.</p>
+      <p class="published">DOI {publication.doi}</p>
+    </section>)}
+  </article>
+</Shell>

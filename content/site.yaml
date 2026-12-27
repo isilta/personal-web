@@ -17,9 +17,12 @@ profiles:
   - label: ORCID
     name: ORCID
     url: https://orcid.org/0000-0002-0269-6625
+    header: true
+    icon: orcid
   - label: KI profile
     name: Karolinska Institutet profile
     url: https://ki.se/en/people/isil-takan
+    header: true
 portrait: null
 greeting: "Hi, I’m"
 badge:
@@ -38,8 +41,7 @@ navigation:
   - { label: Publications, shortLabel: Papers, path: /publications/, icon: publications }
   - { label: Blog, path: /blog/, icon: blog }
   - { label: About, path: /about/, icon: about }
-  - { label: Artwork, path: /artwork/, icon: artwork }
-  - { label: Photography, path: /photography/, icon: photo }
+  - { label: Artwork, path: /artwork/, icon: artwork, activePaths: [/photography/] }
   - { label: Contact, path: /contact/, icon: contact }
 intro: "I study how genes switch on in different tissues, and how gene activity varies across breast tissue."
 currentInterests:
