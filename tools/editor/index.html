@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
-    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:; img-src 'self' blob: data:; media-src 'self' blob: data:; font-src 'self' data:; object-src 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'; base-uri 'none'; connect-src 'self' blob: data:; img-src 'self' blob: data:; media-src 'self' blob: data:; font-src 'self' data:; object-src 'none'; form-action 'none'">
     <title>Local content editor</title>
   </head>
   <body>
@@ -12,7 +12,17 @@
       import CMS from '@sveltia/cms';
       import YAML from 'yaml';
       import configText from './config.yml?raw';
-      CMS.init({ config: { ...YAML.parse(configText), load_config_file: false } });
+      import { workspaceId, showError } from './workspace-client.mjs';
+
+      try {
+        const config = YAML.parse(configText);
+        // Keep drafts separate when another checkout uses this port.
+        config.backend.repo = `local/isiltakan-${await workspaceId}`;
+        localStorage.setItem('sveltia-cms.user', JSON.stringify({ backendName: 'local' }));
+        CMS.init({ config: { ...config, load_config_file: false } });
+      } catch (error) {
+        showError(error);
+      }
     </script>
   </body>
 </html>

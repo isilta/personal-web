@@ -5,15 +5,17 @@ Astro static site; no runtime service, database, remote fonts or analytics. Run 
 ## Edit in the browser
 
 1. Clone the repository. Open a terminal in the project folder. Use Node 24 and run `npm ci` once.
-2. Run `npm run cms`. Open [the local editor](http://127.0.0.1:4179/) in desktop Chrome or Edge.
-3. On the first visit, choose **Work with Local Repository**. Select the project folder where you ran `npm run cms`. Grant file access. Do not enter a GitHub token. Leave **Commit Changes to Git** off.
+2. Run `npm run cms`. Check the project path in the terminal.
+3. Open http://127.0.0.1:4179/ in Chrome or Edge. The editor loads that checkout directly. No folder selection, permissions dialog or GitHub login is needed.
 4. Choose **Blog**, **Artwork**, **Photography**, or **Settings**. Save your changes. New entries start as drafts. Set **Status** to **published** only when ready.
 5. In another terminal, run `npm run dev` to preview published entries. Drafts remain available in the editor only.
 6. Review `git status` and `git diff`. Check any new files, including media. Run `npm run build` before you commit. Commit only the files you intend to share. See [deployment](#deployment-and-path-base) before pushing.
 
-Reopen the same editor URL in the same browser profile. Sveltia automatically reopens the last folder if the browser still grants access. It cannot infer your terminal’s working directory. Before switching clones, sign out of Sveltia to forget the previous folder.
+Stop the editor with Ctrl-C. To switch projects, stop the first editor before starting the second. Reload the tab after every restart. Old tabs cannot save to a new session. If a file changed on disk, copy your unsaved text, reload the editor and reconcile the changes before saving again.
 
-The editor uses [Sveltia’s local workflow](https://sveltiacms.app/docs/workflows/local) and runs offline after installation. No CMS files go to the public site. Stop each process with Ctrl-C. Restart `npm run cms` after changing the editor configuration.
+The local Node server reads and writes only the configured settings, Markdown, supported media and tag files. It does not commit or push. Use it only on a trusted computer. Do not forward port 4179. Once dependencies are installed, editing works offline. The public site does not include the editor or its server.
+
+The adapter in `tools/editor/build.mjs` targets Sveltia CMS 5.25.0. It changes the local file transport in the editor build, not the installed package. The build stops if the expected hooks change. Review those hooks and run both editor tests before upgrading. Restart the editor after configuration changes.
 
 ### Upload and tag images
 
@@ -24,6 +26,8 @@ Choose a file in the editor. You do not need to type its path.
 | Artwork → Gallery media file (images, audio or video) | `public/assets/art/` |
 | Photography → Photography image | `src/content/photography/uploads/` |
 | Blog or Artwork → Body | `src/content/blog/uploads/` or `src/content/artwork/uploads/` |
+
+Upload PNG, JPEG, GIF, WebP or AVIF images. The gallery also accepts MP3, OGG, MP4 and WebM files. Keep each save below 64 MiB after encoding (about 47 MiB of files). Rename files manually and update their references outside the editor.
 
 **Do not upload private files to `public/`.** The build copies them even if the entry is a draft.
 
@@ -101,4 +105,4 @@ Get approval for bio, CV, affiliation, email and all publication details; confir
 Adapted from the user-supplied local Ink reference design and assets. The supplied Biz Fineliner font is bundled locally for the Ink heading/navigation lettering; the footer credit links to Gökay at https://gokay.biz/. This attribution makes no additional licence claim. Bundled Caveat and DM Mono include their OFL licence text. The photo example is explicitly marked as an AI illustration.
 ## Editor verification
 
-Run `npx playwright install chromium` once, then `npm run test:cms`. This test edits a disposable browser filesystem, installs the locked dependencies in a temporary project and builds the saved files under `/isiltakan/`. It does not open your clone for writing.
+Run `node --test tests/cms-workspace.test.mjs` to check file access, concurrent edits and expired sessions. Run `npx playwright install chromium` once, then `npm run test:cms`. Chromium edits real files in a temporary project without a folder picker. The test checks stale saves and builds the edited content under `/isiltakan/`. It does not write to your content files.

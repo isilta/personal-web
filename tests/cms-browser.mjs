@@ -4,10 +4,11 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
-import { build, preview } from 'vite';
+import { buildEditor } from '../tools/editor/build.mjs';
+import { createWorkspaceServer } from '../tools/editor/workspace-server.mjs';
 import YAML from 'yaml';
 
-// The picker is the only substituted CMS API. Chromium owns the disposable filesystem.
+// Sveltia must use the temporary project on disk, even in a fresh browser profile.
 const source = {};
 for (const name of ['site', 'pages', 'research', 'publications']) {
   source[`settings/${name}.yaml`] = await readFile(`settings/${name}.yaml`, 'utf8');
@@ -23,36 +24,40 @@ const body = '## Original heading\n\nRetain this **Markdown**.';
 for (const [id, metadata] of Object.entries(seeded)) {
   source[`src/content/${id}.md`] = `---\n${YAML.stringify(metadata)}---\n\n${body}\n`;
 }
-const root = 'tools/editor';
-await build({ root, logLevel: 'error' });
-const server = await preview({ root, preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
-const origin = new URL(server.resolvedUrls.local[0]).origin;
 const sandbox = await mkdtemp(join(tmpdir(), 'ink-cms-'));
+const project = join(sandbox, 'project');
+const staticRoot = join(sandbox, 'editor');
+const server = createWorkspaceServer({ projectRoot: project, staticRoot });
 let browser;
 try {
+  for (const [path, content] of Object.entries(source)) {
+    await mkdir(join(project, path, '..'), { recursive: true });
+    await writeFile(join(project, path), content);
+  }
+  for (const path of ['public/assets/art/wave-mobile-light.webp', 'src/content/photography/reference-illustration.webp']) {
+    await cp(path, join(project, path));
+  }
+  await buildEditor(staticRoot);
+  const address = await server.listen();
+  const origin = `http://127.0.0.1:${address.port}`;
   browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1440, height: 2300 } });
   page.setDefaultTimeout(7500);
   const errors = [];
   page.on('pageerror', error => errors.push(error.stack ?? error.message));
+
   await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  let pickerCalls = 0;
+  await page.exposeFunction('unexpectedPicker', () => { pickerCalls++; });
+  await page.addInitScript(() => {
+    window.showDirectoryPicker = async () => {
+      await window.unexpectedPicker();
+      throw new Error('Unexpected directory picker');
+    };
+  });
   await page.goto(origin);
-  await page.evaluate(async files => {
-    const root = await navigator.storage.getDirectory();
-    for (const [path, text] of Object.entries(files)) {
-      let dir = root;
-      const parts = path.split('/');
-      const name = parts.pop();
-      for (const part of parts) dir = await dir.getDirectoryHandle(part, { create: true });
-      const file = await dir.getFileHandle(name, { create: true });
-      const stream = await file.createWritable();
-      await stream.write(text);
-      await stream.close();
-    }
-    window.showDirectoryPicker = async () => root;
-  }, { '.git/HEAD': 'ref: refs/heads/main', ...source });
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64');
-  await page.getByRole('button', { name: 'Work with Local Repository' }).click();
+  await page.getByRole('tree', { name: 'Collection List' }).getByText('Blog', { exact: true }).waitFor();
   const field = label => page.getByLabel(label, { exact: true }).first();
   const open = async (group, title) => {
     await page.getByText(group, { exact: true }).first().click();
@@ -62,20 +67,8 @@ try {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.waitForURL(/#\/collections\/[^/]+$/);
   };
-  const saved = path => page.evaluate(async path => {
-    let dir = await navigator.storage.getDirectory();
-    const parts = path.split('/');
-    const name = parts.pop();
-    for (const part of parts) dir = await dir.getDirectoryHandle(part);
-    return (await (await dir.getFileHandle(name)).getFile()).text();
-  }, path);
-  const savedBytes = path => page.evaluate(async path => {
-    let dir = await navigator.storage.getDirectory();
-    const parts = path.split('/');
-    const name = parts.pop();
-    for (const part of parts) dir = await dir.getDirectoryHandle(part);
-    return Array.from(new Uint8Array(await (await dir.getFileHandle(name)).getFile().then(file => file.arrayBuffer())));
-  }, path);
+  const saved = path => readFile(join(project, path), 'utf8');
+  const savedBytes = async path => Array.from(await readFile(join(project, path)));
   const output = {};
   for (const [label, fields] of Object.entries({
     Blog: { Topic: 'Testing', Summary: 'Draft post' },
@@ -135,7 +128,7 @@ try {
   await save();
   output[sidecarPath] = await saved(sidecarPath);
   assert.deepEqual(JSON.parse(output[sidecarPath]).tags, ['ocean']);
-  // A fresh document has no picker stub. Sveltia must reopen the granted folder on its own.
+  // The new document must read the previously saved tag from disk.
   await page.reload();
   await open('Photography', 'New Photography — published');
   await page.getByRole('button', { name: /Edit Metadata/ }).click();
@@ -178,6 +171,15 @@ try {
     const actual = YAML.parse(output[path]);
     assert.deepEqual(actual, expected);
   }
+  // An external edit must survive a stale save, with a visible message and no silent success.
+  await open('Blog', 'New Blog — draft');
+  await field('Summary').fill('Stale edit');
+  const external = output['src/content/blog/new-blog.md'].replace('Draft post', 'Edited on disk');
+  await writeFile(join(project, 'src/content/blog/new-blog.md'), external);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.locator('#workspace-error').filter({ hasText: 'changed on disk' }).waitFor();
+  assert.equal(await saved('src/content/blog/new-blog.md'), external);
+  assert.equal(pickerCalls, 0);
   assert.deepEqual(errors, []);
   // Rebuild a copy, never the editor's working directory or a developer's real drafts.
   for (const path of ['src', 'settings', 'public', 'astro.config.mjs', 'tsconfig.json', 'package.json', 'package-lock.json']) {
@@ -203,6 +205,6 @@ try {
   console.log('Offline CMS saves, Markdown and YAML preservation, draft privacy and Astro rendering passed.');
 } finally {
   await browser?.close();
-  await server.close();
+  if (server.server.listening) await server.close();
   await rm(sandbox, { recursive: true, force: true });
 }
