@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import Shell from '../layouts/Shell.astro';
 import Icon from '../components/Icon.astro';
 import ProfileIdentity from '../components/ProfileIdentity.astro';
+import { artMediaKind } from '../utils/art-media';
 import { site, research, publications } from '../data';
 import { compareContent } from '../utils/content-order.js';
 const base = import.meta.env.BASE_URL;
@@ -36,7 +37,7 @@ const featuredArt = art[0];
     <aside class="rail">
       <ProfileIdentity />
       <section class="now"><h2>{site.labels.currently}</h2><ul>{site.currentInterests.map(item=><li><a href={local(item.href)}>{item.text}</a></li>)}</ul></section>
-      <section class="played"><h2><Icon name="artwork"/> {site.labels.artwork}</h2>{featuredArt&&<><strong>{featuredArt.data.title}</strong><span>{featuredArt.data.topic}</span>{featuredArt.data.media?.[0]&&<img class="artwork-thumb" src={local(`/assets/art/${featuredArt.data.media[0].file}`)} alt={featuredArt.data.media[0].alt} loading="lazy"/>}</>}<a href={local('/artwork/')}>Visit the gallery →</a></section>
+      <section class="played"><h2><Icon name="artwork"/> {site.labels.artwork}</h2>{featuredArt&&<><strong>{featuredArt.data.title}</strong><span>{featuredArt.data.topic}</span>{featuredArt.data.media?.[0] && artMediaKind(featuredArt.data.media[0].file) === 'image' && <img class="artwork-thumb" src={local(`/assets/art/${featuredArt.data.media[0].file}`)} alt={featuredArt.data.media[0].alt} loading="lazy"/>}</>}<a href={local('/artwork/')}>Visit the gallery →</a></section>
     </aside>
   </div>
 </Shell>

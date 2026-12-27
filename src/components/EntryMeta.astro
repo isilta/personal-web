@@ -1,0 +1,19 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  topic: string;
+  date?: Date;
+  body?: string;
+  source?: string;
+  showIcon?: boolean;
+}
+const { topic, date, body, source, showIcon } = Astro.props;
+const words = body?.trim();
+const minutes = words ? Math.max(1, Math.round(words.split(/\s+/).length / 220)) : undefined;
+---
+<div class="postmeta">
+  {showIcon && <Icon name="blog" />}{topic}
+  {date && <><i>/</i><time datetime={date.toISOString()}>{date.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}</time></>}
+  {source ? <><i>/</i>{source}</> : minutes && <><i>/</i>{minutes} min read</>}
+</div>

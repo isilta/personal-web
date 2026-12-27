@@ -1,6 +1,8 @@
 ---
 import Shell from '../../layouts/Shell.astro';
+import EntryMeta from '../../components/EntryMeta.astro';
 import Icon from '../../components/Icon.astro';
+import EmphasizedTitle from '../../components/EmphasizedTitle.astro';
 import { getCollection } from 'astro:content';
 import { pages } from '../../data';
 import { compareContent } from '../../utils/content-order.js';
@@ -11,23 +13,26 @@ const entries = (await getCollection('blog'))
   .sort((a, b) => compareContent({ ...a.data, id: a.id }, { ...b.data, id: b.id }));
 const topics = [...new Set(entries.map(({ data }) => data.topic))];
 const entryHref = (entry: (typeof entries)[number]) => entry.data.url ?? path(`/blog/${entry.id}/`);
-const formatDate = (date?: Date) => date?.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+const readLabel = (entry: (typeof entries)[number]) => entry.data.readLabel ?? (entry.data.url ? 'Read at source ↗' : 'Read the post →');
+const readAriaLabel = (entry: (typeof entries)[number]) => `${readLabel(entry)} ${entry.data.title}`;
 ---
 <Shell title={pages.blogTitle} active="blog" description={pages.blogIntro}>
   <div class="bloglayout">
     <div class="posts">
-      <header class="title"><h1>{pages.blogTitle}</h1><p>{pages.blogIntro}</p></header>
-      {entries.length ? entries.map((entry) => <article id={`entry-${entry.id}`} class="blogpost">
-        <div class="postmeta"><Icon name="blog" />{entry.data.topic}{entry.data.date && <><i>/</i><time datetime={entry.data.date.toISOString()}>{formatDate(entry.data.date)}</time></>}{entry.data.url && <><i>/</i>{entry.data.sourceLabel ?? 'External'}</>}</div>
-        <h2><a href={entryHref(entry)}>{entry.data.title}{entry.data.url && <span aria-label=" external link"> ↗</span>}</a></h2>
+      <header class="title"><h1><EmphasizedTitle title={pages.blogTitle} /></h1><p>{pages.blogIntro}</p></header>
+      {entries.length ? entries.map((entry) => <><article id={`entry-${entry.id}`} class="blogpost">
+        <EntryMeta showIcon topic={entry.data.topic} date={entry.data.date} body={entry.body} source={entry.data.url ? entry.data.sourceLabel ?? 'External' : undefined} />
+        <h2><a href={entryHref(entry)}>{entry.data.title}{entry.data.url && ' ↗'}</a></h2>
         <p>{entry.data.summary}</p>
-        <a class="read" href={entryHref(entry)}>{entry.data.readLabel ?? (entry.data.url ? 'Read at source ↗' : 'Read the post →')}</a>
-      </article>) : <p class="empty-state">{pages.blogEmpty}</p>}
-      <p class="endnote">{entries.length ? pages.blogEndnote : pages.blogEmpty}</p>
+        <a class="read" href={entryHref(entry)} aria-label={readAriaLabel(entry)}>{readLabel(entry)}</a>
+      </article><hr /></>) : <p class="empty-state">{pages.blogEmpty}</p>}
+      {entries.length > 0 && <p class="endnote">{pages.blogEndnote} <Icon name="heart" /></p>}
     </div>
     <aside class="rail archives">
-      <h2>{pages.blogArchiveLabel}</h2>
-      {topics.map((topic) => <details class="topic"><summary>{topic} ({entries.filter(({ data }) => data.topic === topic).length})</summary>{entries.filter(({ data }) => data.topic === topic).map((entry) => <a href={`#entry-${entry.id}`}>{entry.data.title}</a>)}</details>)}
+      <div class="topics">
+        <h2>{pages.blogArchiveLabel}</h2>
+        {topics.map((topic) => <details class="topic"><summary>{topic} ({entries.filter(({ data }) => data.topic === topic).length})</summary>{entries.filter(({ data }) => data.topic === topic).map((entry) => <a href={`#entry-${entry.id}`}>{entry.data.title}</a>)}</details>)}
+      </div>
       <section><h2>{pages.blogArtworkLabel}</h2><a href={path('/artwork/')}>{pages.blogArtworkLink} →</a></section>
       <section><h2>{pages.blogSubscribeLabel}</h2><a href={path('/rss.xml')} data-astro-reload><Icon name="rss" /> {pages.blogFeedLabel}</a></section>
     </aside>

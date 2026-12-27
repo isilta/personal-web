@@ -1,22 +1,33 @@
 ---
 import Shell from '../../layouts/Shell.astro';
+import EntryMeta from '../../components/EntryMeta.astro';
 import { getCollection, render } from 'astro:content';
 import { publications } from '../../data';
+import MediaFigure from '../../components/MediaFigure.astro';
+import EmphasizedTitle from '../../components/EmphasizedTitle.astro';
 export async function getStaticPaths() { return (await getCollection('artwork')).filter((entry) => entry.data.status === 'published').map((entry) => ({ params: { slug: entry.id }, props: { entry } })); }
 const { entry } = Astro.props;
+const { review } = entry.data;
+const credits = [review?.credit, review?.label].filter(Boolean).join(' · ');
 const { Content, headings } = await render(entry);
 const base = import.meta.env.BASE_URL;
 const path = (value: string) => `${base}${value.startsWith('/') ? value.slice(1) : value}`;
-const date = entry.data.date?.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const publication = publications.find((item) => item.id === entry.data.paper);
 ---
 <Shell title={entry.data.title} active="artwork" description={entry.data.summary}>
   <article class="article-shell">
-    <header class="posthead"><a class="back" href={path('/artwork/')}>← Artwork</a><h1>{entry.data.title}</h1><p>{entry.data.summary}</p><div class="postmeta">{entry.data.topic}{date && <><i>/</i><time datetime={entry.data.date?.toISOString()}>{date}</time></>}</div></header>
+    <header class="posthead">
+      <a class="back" href={path('/artwork/')}>← Artwork</a>
+      <h1><EmphasizedTitle title={entry.data.title} /></h1>
+      {review?.work || credits
+        ? <p>{review?.work && <cite>{review.work}</cite>}{review?.work && credits && ' · '}{credits}</p>
+        : <p>{entry.data.summary}</p>}
+      <EntryMeta topic={entry.data.topic} date={entry.data.date} body={entry.body} />
+    </header>
     <hr />
     {headings.length > 1 && <nav class="contents" aria-label="In this piece"><h2>In this piece</h2><ol>{headings.map((heading) => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ol></nav>}
     <div class="tutorial">
-      {entry.data.media?.map((media) => { const src = path(`/assets/art/${media.file}`); return <figure class="piece"><a href={src} class="open-image"><img class="artwork-full" src={src} alt={media.alt} /></a>{media.label && <figcaption>{media.label} <a href={src}>Full size ↗</a></figcaption>}</figure>; })}
+      {entry.data.media?.map((media) => <MediaFigure src={path(`/assets/art/${media.file}`)} alt={media.alt} label={media.label} />)}
       <Content />
     </div>
     {publication && <aside class="citation"><h2>Related publication</h2><a href={path(`/publications/#${publication.id}`)}>{publication.title}</a></aside>}

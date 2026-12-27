@@ -10,11 +10,12 @@ const blogFixture = path.join(root, 'src/content/blog/browser-fixture.md');
 const draftFixture = path.join(root, 'src/content/blog/browser-draft.md');
 const photoFixture = path.join(root, 'src/content/photography/browser-fixture.md');
 const reviewFixture = path.join(root, 'src/content/artwork/browser-review-fixture.md');
+const noteFixture = path.join(root, 'src/content/artwork/browser-note-fixture.md');
 const artworkFixture = path.join(root, 'src/content/artwork/browser-media-fixture.md');
 const bodyImage = path.join(root, 'src/content/blog/browser-body.webp');
 const artworkImage = path.join(root, 'public/assets/art/browser-fixture.webp');
 const articleReferenceFixture = path.join(root, 'src/content/blog/test-reference-two-numbers.md');
-const fixturePaths = [blogFixture, draftFixture, photoFixture, reviewFixture, artworkFixture, bodyImage, artworkImage, articleReferenceFixture];
+const fixturePaths = [blogFixture, draftFixture, photoFixture, reviewFixture, noteFixture, artworkFixture, bodyImage, artworkImage, articleReferenceFixture];
 const sourceArticle = path.join(root, 'src/content/blog/two-numbers.md');
 const basePath = process.env.BASE_PATH ?? '/';
 const siteUrl = (route = '/') => `http://127.0.0.1:4180${basePath}${route.startsWith('/') ? route.slice(1) : route}`;
@@ -36,9 +37,11 @@ try {
   writeFixture(bodyImage, fs.readFileSync(path.join(root, 'public/assets/art/wave-mobile-light.webp')));
   writeFixture(draftFixture, `---\ntitle: Hidden browser fixture draft\ntopic: Browser fixture\nsummary: This must not appear in the generated archive.\nstatus: draft\n---\nPrivate test prose.\n`);
   writeFixture(photoFixture, `---\ntitle: Temporary media fixture\nalt: Temporary local fixture media asset, not a published photograph.\nimage: ./reference-illustration.webp\nstatus: published\ncaption: Temporary test caption.\ncredit: Temporary fixture asset\ndate: 2026-01-03\nlocation: Test location\nfocalPoint: 40% 50%\n---\nTemporary fixture page content.\n`);
-  writeFixture(artworkImage, fs.readFileSync(path.join(root, 'public/assets/art/wave-mobile-light.webp')));
-  writeFixture(artworkFixture, `---\ntitle: Temporary dated artwork media fixture\ntopic: Browser fixture\nsummary: Artwork media and date verification.\nstatus: published\ndate: 2026-03-04\norder: 1\nmedia:\n  - file: browser-fixture.webp\n    alt: Temporary artwork fixture image\n---\nDistinctive artwork fixture body text.\n`);
+  const mediaBytes = fs.readFileSync(path.join(root, 'public/assets/art/wave-mobile-light.webp'));
+  writeFixture(artworkImage, mediaBytes);
+  writeFixture(artworkFixture, `---\ntitle: Temporary dated artwork media fixture\ntopic: Browser fixture\nsummary: Artwork media and date verification.\nstatus: published\ndate: 2026-03-04\norder: 1\nmedia:\n  - file: browser-fixture.webp\n    alt: Temporary artwork fixture image\n  - file: browser-fixture.mp3\n    alt: Temporary audio fixture\n    label: Audio sample\n  - file: browser-fixture.mp4\n    alt: Temporary video fixture\n    label: Video sample\n---\nDistinctive artwork fixture body text.\n`);
   writeFixture(reviewFixture, `---\ntitle: Published browser review fixture\ntopic: Film review\nsummary: A published review summary for the Artwork column.\nstatus: published\norder: 1\nreview:\n  kind: film\n  work: A Test Film\n  credit: Directed by Test Director\n  label: "2026"\n---\nPublished fixture review body.\n`);
+  writeFixture(noteFixture, `---\ntitle: Published plain artwork note fixture\ntopic: Sketchbook\nsummary: A note without optional review metadata.\nstatus: published\norder: 2\n---\nPublished plain note fixture body.\n`);
   const draftArticle = fs.readFileSync(sourceArticle, 'utf8');
   if (!/^status: draft$/m.test(draftArticle)) throw new Error('two-numbers source is not the expected protected draft');
   writeFixture(articleReferenceFixture, draftArticle.replace(/^status: draft$/m, 'status: published'));
@@ -57,11 +60,13 @@ try {
   browser = await chromium.launch({ headless: true });
   for (const width of [390, 1240]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
+    await page.route('**/assets/art/browser-fixture.mp3', (route) => route.fulfill({ status: 204, contentType: 'audio/mpeg' }));
+    await page.route('**/assets/art/browser-fixture.mp4', (route) => route.fulfill({ status: 204, contentType: 'video/mp4' }));
     const listing = await page.goto(siteUrl('/blog/'));
     const listingText = (await page.locator('.blogpost').allInnerTexts()).join(' ');
     // Include links inside collapsed topic archives, not just visible cards.
     const blogText = await page.locator('main').textContent();
-    for (const title of ['Temporary media fixture', 'Temporary dated artwork media fixture', 'Published browser review fixture', 'Hidden browser fixture draft']) {
+    for (const title of ['Temporary media fixture', 'Temporary dated artwork media fixture', 'Published browser review fixture', 'Published plain artwork note fixture', 'Hidden browser fixture draft']) {
       if (blogText.includes(title)) throw new Error(`Unexpected entry in Blog or its topic archive: ${title}`);
     }
     if (listing?.status() !== 200 || !listingText.includes('Fixture article')) throw new Error('published local fixture is absent from blog listing');
@@ -83,6 +88,11 @@ try {
     if (artworkText.includes('Fixture article with a deliberately long title')) throw new Error('Blog post appeared in Artwork');
     if (!artworkText.includes('Temporary media fixture')) throw new Error('published photo fixture missing from Artwork Gallery');
     if (!artworkText.includes('Published browser review fixture') || !artworkText.includes('A Test Film')) throw new Error('published review fixture missing from Reviews & notes');
+    if (!artworkText.includes('Published plain artwork note fixture') || !artworkText.includes('A note without optional review metadata.')) throw new Error('plain artwork note missing from Reviews & notes');
+    const plainNoteRead = page.locator('.art-reviews .art-entry').filter({ hasText: 'Published plain artwork note fixture' }).locator('.read');
+    if (await plainNoteRead.getAttribute('aria-label') !== `${await plainNoteRead.innerText()} Published plain artwork note fixture`) throw new Error('plain artwork note visible and accessible read labels differ');
+    const galleryPreview = page.locator('.art-gallery .art-entry').filter({ hasText: 'Temporary dated artwork media fixture' });
+    if (await galleryPreview.locator('figcaption').count() !== 0 || await galleryPreview.locator('a.open-image').count() !== 0) throw new Error('gallery image preview includes detail-only caption or full-size link');
     if (artworkText.includes('Who gets to sit in the judge') || artworkText.includes('The city Calvino')) throw new Error('sample reviews leaked into Artwork');
     if (!artworkText.includes('Temporary dated artwork media fixture')) throw new Error('dated artwork media fixture missing');
     if (await page.locator('.art-reviews .art-entry').count() < 2) throw new Error('published fixture/example review cards missing');
@@ -93,6 +103,8 @@ try {
     await page.goto(siteUrl('/artwork/browser-media-fixture/'));
     if (!(await page.locator('.tutorial').innerText()).includes('Distinctive artwork fixture body text') || !(await page.locator('.postmeta').innerText()).includes('March 4, 2026')) throw new Error('artwork detail body/date missing');
     if (!(await page.locator('.tutorial img').evaluate((image) => image.complete && image.naturalWidth > 0))) throw new Error('artwork media fixture failed to load');
+    if (await page.locator('.tutorial audio[controls][preload="metadata"]').count() !== 1 || await page.locator('.tutorial video[controls][preload="metadata"]').count() !== 1) throw new Error('artwork audio/video media controls missing');
+    if (await page.locator('.tutorial audio, .tutorial video').evaluateAll((players) => players.some((player) => player.closest('a')))) throw new Error('artwork player is nested in a link');
     await page.goto(siteUrl('/blog/test-reference-two-numbers/'));
     if (!(await page.locator('.tutorial').innerText()).includes('You’d think I could answer that in one line.')) throw new Error('matched two-numbers article fixture body missing');
     if (!(await page.locator('.posthead h1').innerText()).includes('46,661 or 9,787') || await page.locator('.citation').count() !== 1) throw new Error('two-numbers reference title or paper relation missing');

@@ -1,24 +1,34 @@
 ---
 import Shell from '../../layouts/Shell.astro';
 import { Image } from 'astro:assets';
+import Icon from '../../components/Icon.astro';
+import MediaFigure from '../../components/MediaFigure.astro';
+import { artMediaKind } from '../../utils/art-media';
 import { getCollection } from 'astro:content';
 import { pages } from '../../data';
 const base = import.meta.env.BASE_URL;
 const artwork = (await getCollection('artwork')).filter((entry) => entry.data.status === 'published').sort((a, b) => a.data.order - b.data.order);
 const photographs = (await getCollection('photography')).filter((entry) => entry.data.status === 'published').sort((a, b) => a.data.title.localeCompare(b.data.title));
 const gallery = artwork.filter((entry) => (entry.data.media?.length ?? 0) > 0);
-const reviews = artwork.filter((entry) => !entry.data.media?.length && entry.data.review);
+const reviews = artwork.filter((entry) => !entry.data.media?.length);
+const reviewReadLabel = (kind?: 'film' | 'book' | 'essay' | 'other') => kind === 'film' || kind === 'book' ? 'Read review →' : kind === 'essay' ? 'Read essay →' : 'Read note →';
+const mediaSummary = (entry: (typeof gallery)[number]) => {
+  const count = entry.data.media?.length ?? 0;
+  if (count < 2) return '';
+  const images = entry.data.media?.filter((item) => artMediaKind(item.file) === 'image').length ?? 0;
+  return images === count ? ` · ${count} images` : ` · ${count} media items`;
+};
 ---
 <Shell title={pages.artworkTitle} active="artwork">
-  <header class="title"><h1>{pages.artworkTitle}</h1>{pages.artworkIntro && <p>{pages.artworkIntro}</p>}</header>
+  <header class="title"><h1><em>{pages.artworkTitle}</em></h1>{pages.artworkIntro && <p>{pages.artworkIntro}</p>}</header>
   <div class="artwork">
     <section class="art-gallery">
       <div class="row-title"><h2>{pages.artworkGalleryLabel}</h2><hr /></div>
       {gallery.length || photographs.length ? (
         <div>
           {gallery.map((entry) => { const image = entry.data.media![0]; return <article class="art-entry">
-            <a class="art-link" href={`${base}artwork/${entry.id}/`}><figure class="piece"><img src={`${base}assets/art/${image.file}`} alt={image.alt} loading="lazy" /></figure></a>
-            <h3><a href={`${base}artwork/${entry.id}/`}>{entry.data.title}</a></h3><div class="tiny">{entry.data.topic}</div>
+            {entry.data.media?.[0] && (artMediaKind(entry.data.media[0].file) !== 'image' ? <MediaFigure src={`${base}assets/art/${image.file}`} alt={image.alt} label={image.label} open={false} /> : <a class="art-link" href={`${base}artwork/${entry.id}/`}><MediaFigure src={`${base}assets/art/${image.file}`} alt={image.alt} label={image.label} open={false} /></a>)}
+            <h3><a href={`${base}artwork/${entry.id}/`}>{entry.data.title}</a></h3><div class="tiny">{entry.data.topic}{mediaSummary(entry)}</div>
           </article>; })}
           {photographs.map((entry) => <article class="art-entry photo-entry">
             <a class="art-link" href={`${base}photography/${entry.id}/`}><figure class="piece"><Image src={entry.data.image} alt={entry.data.alt} widths={[360, 720]} sizes="(max-width: 700px) 100vw, 360px" loading="lazy" /></figure></a>
@@ -30,10 +40,10 @@ const reviews = artwork.filter((entry) => !entry.data.media?.length && entry.dat
     <section class="art-reviews">
       <div class="row-title"><h2>{pages.artworkReviewsLabel}</h2><hr /></div>
       {reviews.length ? reviews.map((entry) => <article class="art-entry review">
-        <div class="postmeta">{entry.data.review!.kind === 'film' ? 'Film review' : entry.data.review!.kind === 'book' ? 'Book review' : entry.data.review!.kind === 'essay' ? 'Essay' : 'Note'}{entry.data.review!.label && ` · ${entry.data.review!.label}`}</div>
+        <div class="postmeta"><Icon name={entry.data.review?.kind === 'film' ? 'film' : entry.data.review?.kind === 'book' ? 'book' : entry.data.review?.kind === 'essay' ? 'paper' : 'blog'} />{entry.data.topic}{entry.data.review?.label && <> · {entry.data.review.label}</>}</div>
         <h3><a href={`${base}artwork/${entry.id}/`}>{entry.data.title}</a></h3>
-        <p>{entry.data.review!.work && <cite>{entry.data.review!.work}</cite>}{entry.data.review!.credit && <> · {entry.data.review!.credit}</>}</p>
-        <p>{entry.data.summary}</p><a class="read" href={`${base}artwork/${entry.id}/`} aria-label={`Read ${entry.data.review!.kind} review → ${entry.data.title}`}>Read {entry.data.review!.kind === 'other' ? 'note' : entry.data.review!.kind === 'essay' ? 'essay' : 'review'} →</a>
+        {entry.data.review && (entry.data.review.work || entry.data.review.credit) && <p>{entry.data.review.work && <cite>{entry.data.review.work}</cite>}{entry.data.review.work && entry.data.review.credit && ' · '}{entry.data.review.credit}</p>}
+        <p>{entry.data.summary}</p><a class="read" href={`${base}artwork/${entry.id}/`} aria-label={`${reviewReadLabel(entry.data.review?.kind)} ${entry.data.title}`}>{reviewReadLabel(entry.data.review?.kind)}</a>
       </article>) : <p class="empty-state">{pages.artworkReviewsEmpty}</p>}
     </section>
   </div>

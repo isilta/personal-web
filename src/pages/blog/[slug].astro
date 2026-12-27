@@ -1,7 +1,9 @@
 ---
 import Shell from '../../layouts/Shell.astro';
+import EntryMeta from '../../components/EntryMeta.astro';
 import { getCollection, render } from 'astro:content';
 import { publications } from '../../data';
+import EmphasizedTitle from '../../components/EmphasizedTitle.astro';
 export async function getStaticPaths() {
   return (await getCollection('blog')).filter((entry) => entry.data.status === 'published' && !entry.data.url).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 }
@@ -9,16 +11,15 @@ const { entry } = Astro.props;
 const { Content, headings } = await render(entry);
 const base = import.meta.env.BASE_URL;
 const path = (value: string) => `${base}${value.replace(/^\/+/, '')}`;
-const date = entry.data.date?.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const publication = entry.data.paper ? publications.find((item) => item.id === entry.data.paper) : undefined;
 ---
 <Shell title={entry.data.title} active="blog" description={entry.data.summary}>
   <article class="article-shell">
     <header class="posthead">
       <a class="back" href={path('/blog/')}>← Blog archive</a>
-      <h1>{entry.data.title}</h1>
+      <h1><EmphasizedTitle title={entry.data.title} /></h1>
       <p>{entry.data.summary}</p>
-      <div class="postmeta">{entry.data.topic}{date && <><i>/</i><time datetime={entry.data.date?.toISOString()}>{date}</time></>}</div>
+      <EntryMeta topic={entry.data.topic} date={entry.data.date} body={entry.body} />
     </header>
     <hr />
     {headings.length > 1 && <nav class="contents" aria-label="In this post"><h2>In this post</h2><ol>{headings.map((heading) => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ol></nav>}

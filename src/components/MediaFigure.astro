@@ -1,0 +1,10 @@
+---
+import { artMediaKind } from '../utils/art-media';
+const { src, alt, label, open = true } = Astro.props as { src: string; alt: string; label?: string; open?: boolean };
+const kind = artMediaKind(src);
+---
+<figure class="piece">
+  {kind === 'image' ? <>{open ? <a href={src} class="open-image"><img class="artwork-full" src={src} alt={alt} loading="lazy" /></a> : <img class="artwork-full" src={src} alt={alt} loading="lazy" />}
+    {open && <figcaption>{label}<a href={src}>Full size ↗</a></figcaption>}</> : kind === 'audio' ? <audio controls preload="metadata" aria-label={alt} src={src}></audio> : <video controls preload="metadata" aria-label={alt} src={src}></video>}
+  {kind !== 'image' && <figcaption>{label || alt}</figcaption>}
+</figure>
