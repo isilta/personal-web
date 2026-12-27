@@ -25,15 +25,14 @@ profiles:
     header: true
 portrait: isil-takan.png
 greeting: "Hi, I’m"
-badge:
-  url: https://orcid.org/0000-0002-0269-6625
-  stamp: BIOINFO
+templateCredit:
+  label: Ink template by Gökay
+  url: https://gokay.biz/
 labels:
   research: Selected research
   latestPost: Latest post
   currently: Currently
   artwork: Artwork
-  linkBadge: Link to me
 navigation:
   - { label: Home, path: /, icon: home }
   - { label: CV, path: /cv/, icon: cv }

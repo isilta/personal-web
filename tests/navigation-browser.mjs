@@ -152,7 +152,7 @@ try {
   await activeTransition.evaluate((viewTransition) => viewTransition.finished);
   await visualTransition.close();
 
-  const transition = await browser.newPage({ viewport: { width: 768, height: 900 } });
+  const transition = await browser.newPage({ viewport: { width: 390, height: 600 } });
   await transition.goto(siteUrl('/blog/'));
   const transitionRules = await transition.evaluate(() => ({
     rootGroup: getComputedStyle(document.documentElement, '::view-transition-group(root)').animationName,
@@ -171,20 +171,65 @@ try {
   await transition.locator('.menu a[href$="/blog/"]').focus();
   await transition.keyboard.press('Enter');
   await transition.waitForURL('**/blog/');
-  const savedScroll = await transition.evaluate(() => Math.min(240, document.documentElement.scrollHeight - innerHeight));
-  await transition.evaluate((y) => scrollTo(0, y), savedScroll);
-  await transition.waitForFunction((y) => Math.abs(scrollY - y) < 2, savedScroll);
-  const departure = await transition.evaluate(() => ({ scrollY, state: history.state }));
-  await transition.locator('a[href$="/blog/example-research-note/"]').last().click();
-  await transition.waitForURL('**/blog/example-research-note/');
-  const backPageLoad = transition.evaluate(() => new Promise((resolve) => document.addEventListener('astro:page-load', () => resolve(scrollY), { once: true })));
-  await transition.goBack();
-  await transition.waitForURL('**/blog/');
-  await backPageLoad;
-  await transition.waitForFunction(() => Math.abs(scrollY - (history.state?.scrollY ?? 0)) < 2, null, { timeout: 5000 }).catch(() => undefined);
-  const restoredScroll = await transition.evaluate(() => scrollY);
-  const restoredState = await transition.evaluate(() => history.state);
-  if (Math.abs(restoredScroll - savedScroll) > 2) throw new Error(`back navigation did not restore the blog scroll position (requested ${savedScroll}, departure ${JSON.stringify(departure)}, returned ${restoredScroll}, history ${JSON.stringify(restoredState)})`);
+  const settledHistory = await browser.newPage({ viewport: { width: 390, height: 600 } });
+  await settledHistory.addInitScript(() => {
+    const native = document.startViewTransition?.bind(document);
+    if (native) document.startViewTransition = (...args) => {
+      const active = native(...args);
+      window.__lastViewTransition = active;
+      return active;
+    };
+  });
+  await settledHistory.goto(siteUrl('/blog/'));
+  await settledHistory.evaluate(() => document.fonts.ready);
+  if (!settledHistory.url().endsWith('/blog/') || !(await settledHistory.locator('.blogpost').count())) throw new Error('history trace did not render Blog before scrolling');
+  const articleLink = settledHistory.locator('a[href$="/blog/example-research-note/"]').last();
+  await articleLink.scrollIntoViewIfNeeded();
+  const departure = await settledHistory.evaluate(() => ({
+    scrollY, maxScroll: document.documentElement.scrollHeight - innerHeight,
+    state: history.state, pathname: location.pathname,
+    rendered: Boolean(document.querySelector('.blogpost')),
+  }));
+  if (departure.scrollY < 80 || departure.maxScroll < departure.scrollY) throw new Error(`history trace lacks a genuine Blog scroll position: ${JSON.stringify(departure)}`);
+  const articlePageLoad = settledHistory.evaluate(() => new Promise((resolve) => {
+    const handler = () => {
+      if (location.pathname.endsWith('/blog/example-research-note/')) {
+        document.removeEventListener('astro:page-load', handler);
+        resolve({ pathname: location.pathname, scrollY, rendered: Boolean(document.querySelector('.tutorial')) });
+      }
+    };
+    document.addEventListener('astro:page-load', handler);
+  }));
+  await articleLink.click();
+  await settledHistory.waitForURL('**/blog/example-research-note/');
+  const articleLifecycle = await articlePageLoad;
+  await settledHistory.evaluate(() => document.fonts.ready);
+  const articleTransition = await settledHistory.evaluate(async () => {
+    if (window.__lastViewTransition) await window.__lastViewTransition.finished;
+    return { pathname: location.pathname, rendered: Boolean(document.querySelector('.tutorial')) };
+  });
+  if (!articleLifecycle.rendered || !articleTransition.rendered || !articleTransition.pathname.endsWith('/blog/example-research-note/')) throw new Error(`article route did not settle with expected content: ${JSON.stringify({ articleLifecycle, articleTransition })}`);
+  const blogPageLoad = settledHistory.evaluate(() => new Promise((resolve) => {
+    const handler = () => {
+      if (location.pathname.endsWith('/blog/')) {
+        document.removeEventListener('astro:page-load', handler);
+        resolve({ pathname: location.pathname, scrollY, state: history.state, maxScroll: document.documentElement.scrollHeight - innerHeight, rendered: Boolean(document.querySelector('.blogpost')) });
+      }
+    };
+    document.addEventListener('astro:page-load', handler);
+  }));
+  await settledHistory.goBack();
+  await settledHistory.waitForURL('**/blog/');
+  const returned = await blogPageLoad;
+  await settledHistory.evaluate(() => document.fonts.ready);
+  const returnedTransition = await settledHistory.evaluate(async () => {
+    if (window.__lastViewTransition) await window.__lastViewTransition.finished;
+    return { pathname: location.pathname, scrollY, state: history.state, rendered: Boolean(document.querySelector('.blogpost')) };
+  });
+  if (!returned.rendered || !returnedTransition.rendered || !returnedTransition.pathname.endsWith('/blog/')) throw new Error(`Back route did not settle with Blog content: ${JSON.stringify({ returned, returnedTransition })}`);
+  if (Math.abs(returnedTransition.scrollY - departure.scrollY) > 2) throw new Error(`back scroll restoration mismatch (departure ${JSON.stringify(departure)}, article ${JSON.stringify(articleLifecycle)}, returned ${JSON.stringify(returned)}, settled ${JSON.stringify(returnedTransition)})`);
+  if (returnedTransition.scrollY < 80 || returnedTransition.scrollY > returned.maxScroll) throw new Error(`returned Blog scroll is not genuinely nonzero/in-range: departure ${JSON.stringify(departure)}, return ${JSON.stringify(returnedTransition)}`);
+  await settledHistory.close();
   await transition.locator('a[href$="/blog/example-research-note/"]').last().click();
   await transition.waitForURL('**/blog/example-research-note/');
   await transition.locator('.contents a[href^="#"]').first().click();

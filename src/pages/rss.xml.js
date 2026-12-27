@@ -1,5 +1,6 @@
 import { getCollection } from 'astro:content';
 import { site as profile } from '../data';
+import { compareContent } from '../utils/content-order.js';
 
 const xml = (value) => String(value).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[character]);
 
@@ -16,11 +17,7 @@ export async function GET({ site, request }) {
   const artwork = (await getCollection('artwork'))
     .filter((entry) => entry.data.status === 'published')
     .map((entry) => ({ kind: 'artwork', id: entry.id, ...entry.data }));
-  const entries = [...blog, ...artwork].sort((a, b) => {
-    const dateOrder = (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0);
-    if (dateOrder) return dateOrder;
-    return (a.order ?? 0) - (b.order ?? 0) || a.id.localeCompare(b.id);
-  });
+  const entries = [...blog, ...artwork].sort(compareContent);
   const itemXml = entries.map((entry) => {
     const localPath = entry.kind === 'blog' ? `blog/${entry.id}/` : `artwork/${entry.id}/`;
     const url = entry.url ?? (origin ? new URL(`${base}${localPath}`, origin).href : undefined);

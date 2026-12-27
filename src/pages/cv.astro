@@ -6,7 +6,6 @@ import { site, pages, publications } from '../data';
   <article class="cv">
     <header class="cvtop">
       <div><h1>{site.name}</h1><p class="role">{site.role} · {site.location.display}</p></div>
-      <button type="button" onclick="window.print()">Print CV</button>
     </header>
     <div class="profilelinks">
       <a href={`mailto:${site.email}`}>{site.email}</a>

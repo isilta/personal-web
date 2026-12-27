@@ -60,30 +60,6 @@ function initializePage(): void {
     clockTimer = window.setInterval(tick, 1000);
   }
 
-  const copy = document.querySelector<HTMLButtonElement>('.copy-link');
-  const badge = document.querySelector<HTMLAnchorElement>('.badge');
-  const embed = document.querySelector<HTMLElement>('.embed');
-  const textarea = embed?.querySelector<HTMLTextAreaElement>('textarea');
-  if (copy && badge && embed && textarea) {
-    const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-    }[character] ?? character));
-    const name = escapeHtml(badge.querySelector('.stamp b')?.textContent?.trim() ?? '');
-    const stamp = escapeHtml(badge.querySelector('.stamp small')?.textContent?.trim() ?? '');
-    textarea.value = `<a href="${escapeHtml(badge.href)}" style="display:inline-grid;place-items:center;width:88px;height:40px;border:2px double currentColor;border-radius:48% 44% 51% 47%;color:inherit;text-decoration:none;transform:rotate(-5deg)"><span style="display:grid;text-align:center"><b style="font:17px cursive">${name}</b><small style="font:9px monospace;letter-spacing:.14em">${stamp}</small></span></a>`;
-    copy.hidden = false;
-    copy.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(textarea.value);
-        copy.textContent = 'Copied!';
-      } catch {
-        embed.hidden = false;
-        textarea.focus();
-        textarea.select();
-        copy.textContent = 'Select and copy';
-      }
-    }, { signal });
-  }
 
   for (const portrait of document.querySelectorAll<HTMLImageElement>('.face img')) {
     portrait.addEventListener('error', () => { portrait.hidden = true; }, { signal });

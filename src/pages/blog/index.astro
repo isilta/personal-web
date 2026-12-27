@@ -3,11 +3,12 @@ import Shell from '../../layouts/Shell.astro';
 import Icon from '../../components/Icon.astro';
 import { getCollection } from 'astro:content';
 import { pages } from '../../data';
+import { compareContent } from '../../utils/content-order.js';
 const base = import.meta.env.BASE_URL;
 const path = (value: string) => `${base}${value.replace(/^\/+/, '')}`;
 const entries = (await getCollection('blog'))
   .filter((entry) => entry.data.status === 'published')
-  .sort((a, b) => (b.data.date?.getTime() ?? 0) - (a.data.date?.getTime() ?? 0) || a.data.order - b.data.order);
+  .sort((a, b) => compareContent({ ...a.data, id: a.id }, { ...b.data, id: b.id }));
 const topics = [...new Set(entries.map(({ data }) => data.topic))];
 const entryHref = (entry: (typeof entries)[number]) => entry.data.url ?? path(`/blog/${entry.id}/`);
 const formatDate = (date?: Date) => date?.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
