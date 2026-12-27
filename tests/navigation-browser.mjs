@@ -100,12 +100,98 @@ try {
   if (await blockedStorage.locator('html').getAttribute('data-theme') !== 'dark') throw new Error('manual theme was reset after a second route swap with blocked storage');
   await blockedStorage.close();
 
+  const visualTransition = await browser.newPage({ viewport: { width: 768, height: 900 } });
+  await visualTransition.addInitScript(() => {
+    const native = document.startViewTransition.bind(document);
+    document.startViewTransition = (...args) => {
+      const active = native(...args);
+      window.__lastViewTransition = active;
+      return active;
+    };
+  });
+  await visualTransition.goto(siteUrl('/blog/'));
+  // Slow motion is test-only so pixels can be inspected while the native transition is active.
+  await visualTransition.addStyleTag({ content: '::view-transition-new(page-main){animation-duration:800ms!important}' });
+  const visualClick = visualTransition.locator('a[href$="/blog/example-research-note/"]').last().click();
+  await visualTransition.waitForFunction(() => window.__lastViewTransition);
+  const activeTransition = await visualTransition.evaluateHandle(() => window.__lastViewTransition);
+  await activeTransition.evaluate((viewTransition) => viewTransition.ready);
+  await visualTransition.waitForURL('**/blog/example-research-note/');
+  const frame = await visualTransition.screenshot({ animations: 'allow' });
+  const headingBox = await visualTransition.locator('.page-main h1').boundingBox();
+  const visibleHeadingPixels = await visualTransition.evaluate(async ({ base64, box }) => {
+    const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width; canvas.height = image.height;
+    const context = canvas.getContext('2d'); context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(Math.max(0, Math.floor(box.x)), Math.max(0, Math.floor(box.y)), Math.ceil(box.width), Math.ceil(box.height)).data;
+    const colors = new Set(); let nonBackground = 0;
+    const background = [...pixels.slice(0, 3)];
+    for (let i = 0; i < pixels.length; i += 4) {
+      const color = `${pixels[i]},${pixels[i + 1]},${pixels[i + 2]}`; colors.add(color);
+      if (Math.abs(pixels[i] - background[0]) + Math.abs(pixels[i + 1] - background[1]) + Math.abs(pixels[i + 2] - background[2]) > 24) nonBackground++;
+    }
+    return { colors: colors.size, nonBackground };
+  }, { base64: frame.toString('base64'), box: headingBox });
+  if (visibleHeadingPixels.colors < 4 || visibleHeadingPixels.nonBackground < 50) throw new Error(`incoming heading pixels absent during active transition: ${JSON.stringify(visibleHeadingPixels)}`);
+  await visualClick;
+  await activeTransition.evaluate((viewTransition) => viewTransition.finished);
+  await visualTransition.close();
+
+  const transition = await browser.newPage({ viewport: { width: 768, height: 900 } });
+  await transition.goto(siteUrl('/blog/'));
+  const transitionRules = await transition.evaluate(() => ({
+    rootGroup: getComputedStyle(document.documentElement, '::view-transition-group(root)').animationName,
+    rootOld: getComputedStyle(document.documentElement, '::view-transition-old(root)').animationName,
+    contentGroup: getComputedStyle(document.querySelector('.page-main'), '::view-transition-group(page-main)').animationName,
+    contentOldOpacity: getComputedStyle(document.querySelector('.page-main'), '::view-transition-old(page-main)').opacity,
+    contentNewAnimation: getComputedStyle(document.querySelector('.page-main'), '::view-transition-new(page-main)').animationName,
+    contentNewTransform: getComputedStyle(document.querySelector('.page-main'), '::view-transition-new(page-main)').transform,
+  }));
+  if (transitionRules.rootGroup !== 'none' || transitionRules.rootOld !== 'none' || transitionRules.contentGroup !== 'none' || transitionRules.contentOldOpacity !== '0' || transitionRules.contentNewAnimation !== 'page-in' || transitionRules.contentNewTransform !== 'none') throw new Error(`unexpected transition ownership: ${JSON.stringify(transitionRules)}`);
+  await transition.getByRole('link', { name: 'Artwork', exact: true }).click();
+  await transition.waitForURL('**/artwork/');
+  await transition.getByRole('link', { name: 'Home', exact: true }).click();
+  await transition.waitForURL(new RegExp(`${basePath.replaceAll('/', '\\/')}?$`));
+  if (!(await transition.locator('.page-main').isVisible())) throw new Error('rapid consecutive navigation left the incoming content hidden');
+  await transition.locator('.menu a[href$="/blog/"]').focus();
+  await transition.keyboard.press('Enter');
+  await transition.waitForURL('**/blog/');
+  const savedScroll = await transition.evaluate(() => Math.min(240, document.documentElement.scrollHeight - innerHeight));
+  await transition.evaluate((y) => scrollTo(0, y), savedScroll);
+  await transition.waitForFunction((y) => Math.abs(scrollY - y) < 2, savedScroll);
+  const departure = await transition.evaluate(() => ({ scrollY, state: history.state }));
+  await transition.locator('a[href$="/blog/example-research-note/"]').last().click();
+  await transition.waitForURL('**/blog/example-research-note/');
+  const backPageLoad = transition.evaluate(() => new Promise((resolve) => document.addEventListener('astro:page-load', () => resolve(scrollY), { once: true })));
+  await transition.goBack();
+  await transition.waitForURL('**/blog/');
+  await backPageLoad;
+  await transition.waitForFunction(() => Math.abs(scrollY - (history.state?.scrollY ?? 0)) < 2, null, { timeout: 5000 }).catch(() => undefined);
+  const restoredScroll = await transition.evaluate(() => scrollY);
+  const restoredState = await transition.evaluate(() => history.state);
+  if (Math.abs(restoredScroll - savedScroll) > 2) throw new Error(`back navigation did not restore the blog scroll position (requested ${savedScroll}, departure ${JSON.stringify(departure)}, returned ${restoredScroll}, history ${JSON.stringify(restoredState)})`);
+  await transition.locator('a[href$="/blog/example-research-note/"]').last().click();
+  await transition.waitForURL('**/blog/example-research-note/');
+  await transition.locator('.contents a[href^="#"]').first().click();
+  await transition.waitForFunction(() => location.hash.length > 1);
+  if (!(await transition.evaluate(() => { const target = document.querySelector(location.hash); return Boolean(target && target.getBoundingClientRect().top < innerHeight); }))) throw new Error('internal article anchor did not navigate to its target');
+  await transition.close();
+
+  const noNativeTransition = await browser.newPage();
+  await noNativeTransition.addInitScript(() => { Object.defineProperty(document, 'startViewTransition', { configurable: true, value: undefined }); });
+  await noNativeTransition.goto(siteUrl('/blog/'));
+  await noNativeTransition.getByRole('link', { name: 'Artwork', exact: true }).click();
+  await noNativeTransition.waitForURL('**/artwork/');
+  if (!(await noNativeTransition.locator('.page-main').isVisible())) throw new Error('unsupported View Transition API fallback failed navigation');
+  await noNativeTransition.close();
+
   const reduced = await browser.newPage();
   await reduced.emulateMedia({ reducedMotion: 'reduce' });
   await reduced.goto(siteUrl('/blog/'));
   if (await reduced.locator('.page-main').evaluate((element) => getComputedStyle(element).viewTransitionName) !== 'none') throw new Error('reduced-motion preference did not disable page transition');
   await reduced.close();
-  console.log(`ClientRouter, pre-paint theme bootstrap, theme persistence, clock lifecycle, back/forward, reinitialized controls and reduced-motion checks passed at base ${basePath}.`);
+  console.log(`ClientRouter, pre-paint theme bootstrap, theme persistence, clock lifecycle, back/forward, reinitialized controls and transition ownership/fallback/reduced-motion checks passed at base ${basePath}.`);
 } finally {
   await browser?.close();
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve(undefined)));
