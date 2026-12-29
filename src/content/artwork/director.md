@@ -2,7 +2,7 @@
 title: Who gets to sit in the judge’s chair?
 topic: Film review
 summary: The camera gives us the best seat in the courtroom. I wanted to give it back.
-status: sample
+status: draft
 review:
   kind: film
   work: A Separation

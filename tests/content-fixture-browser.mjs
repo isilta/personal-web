@@ -44,7 +44,7 @@ try {
   writeFixture(noteFixture, `---\ntitle: Published plain artwork note fixture\ntopic: Sketchbook\nsummary: A note without optional review metadata.\nstatus: published\norder: 2\n---\nPublished plain note fixture body.\n`);
   const sourceText = fs.readFileSync(sourceArticle, 'utf8');
   // Publish only the owned copy, regardless of the current status in the editor.
-  writeFixture(articleReferenceFixture, sourceText.replace(/^status: (draft|sample|published)$/m, 'status: published'));
+  writeFixture(articleReferenceFixture, sourceText.replace(/^status: (draft|published)$/m, 'status: published'));
   runBuild(basePath);
   server = http.createServer((request, response) => {
     let pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
@@ -93,7 +93,7 @@ try {
     if (await plainNoteRead.getAttribute('aria-label') !== `${await plainNoteRead.innerText()} Published plain artwork note fixture`) throw new Error('plain artwork note visible and accessible read labels differ');
     const galleryPreview = page.locator('.art-gallery .art-entry').filter({ hasText: 'Temporary dated artwork media fixture' });
     if (await galleryPreview.locator('figcaption').count() !== 0 || await galleryPreview.locator('a.open-image').count() !== 0) throw new Error('gallery image preview includes detail-only caption or full-size link');
-    if (artworkText.includes('Who gets to sit in the judge') || artworkText.includes('The city Calvino')) throw new Error('sample reviews leaked into Artwork');
+    if (artworkText.includes('Who gets to sit in the judge') || artworkText.includes('The city Calvino')) throw new Error('draft reviews leaked into Artwork');
     if (!artworkText.includes('Temporary dated artwork media fixture')) throw new Error('dated artwork media fixture missing');
     if (await page.locator('.art-reviews .art-entry').count() < 2) throw new Error('published fixture/example review cards missing');
     if (await page.locator('.art-gallery .photo-entry img').first().evaluate((image) => image.complete && image.naturalWidth > 0) === false) throw new Error('Artwork photo fixture image failed to load');

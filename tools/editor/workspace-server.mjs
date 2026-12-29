@@ -105,9 +105,11 @@ async function save(root, changes) {
     const { path, action, revision, data } = change ?? {};
     if (!isAllowedPath(path) || paths.has(path)) throw problem(400, 'Invalid or duplicate file path.');
     paths.add(path);
-    const remove = action === 'delete' && (isMedia(path) || path.startsWith(metadata));
+    // Only the two flat Markdown folders whose CMS forms offer deletion.
+    const entry = /^src\/content\/(?:blog|artwork)\/[^/]+\.md$/.test(path);
+    const remove = action === 'delete' && (entry || isMedia(path) || path.startsWith(metadata));
     if (!remove && (!['create', 'update'].includes(action) || typeof data !== 'string')) {
-      throw problem(400, 'The editor cannot rename files or delete entries or settings.');
+      throw problem(400, 'Unsupported change. Settings and photography entries cannot be deleted.');
     }
     const before = await snapshot(root, path);
     if (revision !== (before?.row.revision ?? null) || (remove && !before)) throw conflict(path);

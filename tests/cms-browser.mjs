@@ -34,6 +34,14 @@ const body = '## Original heading\n\nRetain this **Markdown**.\n\n![Body asset](
 for (const [id, metadata] of Object.entries(seeded)) {
   source[`src/content/${id}.md`] = `---\n${YAML.stringify(metadata)}---\n\n${body}\n`;
 }
+const deletions = [
+  ['Blog', 'blog/delete-post', seeded['blog/editor-report']],
+  ['Gallery', 'artwork/delete-gallery', seeded['artwork/editor-work']],
+  ['Reviews & notes', 'artwork/delete-note', seeded['artwork/editor-plain-note']],
+];
+for (const [label, id, data] of deletions) {
+  source[`src/content/${id}.md`] = `---\n${YAML.stringify({ ...data, title: 'Remove ' + label })}---\n\n${body}\n`;
+}
 const sandbox = await mkdtemp(join(tmpdir(), 'ink-cms-'));
 const project = join(sandbox, 'project');
 const staticRoot = join(sandbox, 'editor');
@@ -317,6 +325,31 @@ try {
   assert.equal(linkDoc.date, '2025-03-04');
   assert.equal(linkDoc.updated, '2025-03-05');
   assert.equal(output[linkPath].split(/^---\s*$/m)[2].trim(), '');
+  // The confirmation dialog must remove only the chosen Markdown file, not shared assets.
+  for (const [label, id, data] of deletions) {
+    const file = `src/content/${id}.md`;
+    const title = `Remove ${label} — ${data.status}`;
+    await open(label, title);
+    await field('Title').waitFor();
+    assert.equal(await page.getByRole('radio', { name: 'sample', exact: true }).count(), 0);
+    const requestDelete = async () => {
+      await page.getByRole('button', { name: 'Show Editor Options' }).click();
+      await page.getByText('Delete', { exact: true }).last().click();
+      await page.getByText('Delete Entry', { exact: true }).waitFor();
+    };
+    await requestDelete();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).last().click();
+    assert.equal(await saved(file), source[file]);
+    await requestDelete();
+    await page.getByRole('button', { name: 'Delete', exact: true }).last().click();
+    await page.waitForURL(/#\/collections\/[^/]+$/);
+    await assert.rejects(saved(file), { code: 'ENOENT' });
+    await page.reload();
+    await page.getByRole('tree').getByText(label, { exact: true }).waitFor();
+    assert.equal(await page.getByText(title, { exact: true }).count(), 0);
+  }
+  const sharedImage = 'public/assets/art/wave-mobile-light.webp';
+  assert.deepEqual(await readFile(join(project, sharedImage)), await readFile(sharedImage));
   // Editable category lists persist independently and feed searchable topic relations.
   await open('Settings', 'Categories');
   const categoryList = page.locator('section[data-field-type="list"]').first();

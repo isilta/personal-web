@@ -100,6 +100,27 @@ test('reject invalid batches and stale changes before writing any file', async t
   assert.equal(await readFile(join(root, path), 'utf8'), 'external edit');
 });
 
+test('entry deletion requires the current revision and cannot remove settings or photographs', async t => {
+  const { put, get, save } = await workspace(t);
+  const art = 'src/content/artwork/work.md';
+  const photo = 'src/content/photography/example.md';
+  const settings = 'settings/site.yaml';
+  for (const file of [path, art, photo, settings]) await put(file, 'original');
+  const { files } = await (await get('manifest')).json();
+  const remove = file => ({ action: 'delete', path: file, revision: files.find(row => row.path === file).revision });
+  for (const protectedFile of [photo, settings]) {
+    assert.equal((await save([remove(art), remove(protectedFile)])).status, 400);
+    assert.equal(await (await get('file/' + protectedFile)).text(), 'original');
+  }
+  await put(path, 'newer edit');
+  assert.equal((await save([remove(art), remove(path)])).status, 409);
+  assert.equal(await (await get('file/' + path)).text(), 'newer edit');
+  assert.equal(await (await get('file/' + art)).text(), 'original');
+  assert.equal((await save([remove(art)])).status, 200);
+  assert.equal((await get('file/' + art)).status, 404);
+  assert.equal((await save([remove(art)])).status, 409);
+});
+
 test('two simultaneous writes against one revision cannot both succeed', async t => {
   const { save, get } = await workspace(t);
   const results = await Promise.all(['one', 'two'].map(value => save([write(value)])));

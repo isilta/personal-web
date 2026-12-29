@@ -16,7 +16,7 @@ collections:
   - name: blog
     label: Blog
     folder: src/content/blog
-    delete: false
+    delete: true
     media_folder: uploads
     public_folder: ./uploads
     create: true
@@ -31,9 +31,6 @@ collections:
       - label: Published
         field: status
         pattern: published
-      - label: Sample
-        field: status
-        pattern: sample
       - label: Link-only
         field: url
         pattern: '^https://'
@@ -60,7 +57,6 @@ collections:
         hint: Published entries appear on the next site build. Dates do not change visibility.
         options:
           - draft
-          - sample
           - published
       - label: Published date
         name: date
@@ -573,7 +569,7 @@ collection_groups:
           filter:
             field: media.0.file
             pattern: .+
-          delete: false
+          delete: true
           media_folder: uploads
           public_folder: ./uploads
           create: true
@@ -603,7 +599,6 @@ collection_groups:
               default: draft
               options:
                 - draft
-                - sample
                 - published
             - label: Date
               name: date
@@ -691,7 +686,7 @@ collection_groups:
           filter:
             field: media.0.file
             value: null
-          delete: false
+          delete: true
           media_folder: uploads
           public_folder: ./uploads
           create: true
@@ -724,7 +719,6 @@ collection_groups:
                 default: draft
                 options:
                   - draft
-                  - sample
                   - published
               - label: Date
                 name: date

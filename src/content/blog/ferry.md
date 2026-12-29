@@ -2,7 +2,7 @@
 title: The long way home
 topic: Personal
 summary: A few minutes between two shores, and the odd relief of having nowhere else to be.
-status: sample
+status: draft
 order: 15
 ---
 

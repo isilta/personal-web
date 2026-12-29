@@ -2,7 +2,7 @@
 title: The city Calvino keeps coming back to
 topic: Book review
 summary: A city a night, with a finger tucked into an earlier chapter.
-status: sample
+status: draft
 review:
   kind: book
   work: Invisible Cities
