@@ -5,7 +5,7 @@ import { getCollection } from 'astro:content';
 import { publishedBlog } from '../utils/published-blog';
 const reports = new Map(publishedBlog(await getCollection('blog'), import.meta.env.BASE_URL).map(post => [post.id, post.href]));
 ---
-<Shell title={pages.cvTitle} active="cv">
+<Shell title={pages.cvTitle} active="cv" description={pages.cvSummary}>
   <article class="cv">
     <header class="cvtop">
       <div><h1>{site.name}</h1><p class="role">{site.role}{pages.cvQualification && `, ${pages.cvQualification}`} <span>· {site.location.display}</span></p></div>

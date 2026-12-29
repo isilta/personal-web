@@ -5,7 +5,7 @@ import { getCollection } from 'astro:content';
 const entries = (await getCollection('photography')).filter((entry) => entry.data.status === 'published');
 const base = import.meta.env.BASE_URL;
 ---
-<Shell title="Photography" active="photography">
+<Shell title="Photography" active="photography" description="Browse published photographs and their captions in the Artwork collection.">
   <header class="title"><h1>Photo <em>journal</em></h1><p>Photographs and their accompanying notes.</p></header>
   {entries.length ? <div class="photo-grid">{entries.map((entry) => <article class="photo-card"><a href={`${base}photography/${entry.id}/`}><Image src={entry.data.image} alt={entry.data.alt} widths={[360, 720]} sizes="(max-width: 700px) 100vw, 360px" loading="lazy" /></a><h2><a href={`${base}photography/${entry.id}/`}>{entry.data.title}</a></h2>{entry.data.caption && <p>{entry.data.caption}</p>}{entry.data.date && <time datetime={entry.data.date.toISOString()}>{entry.data.date.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}</time>}</article>)}</div> : <p class="empty-state">There are no published photographs yet.</p>}
 </Shell>

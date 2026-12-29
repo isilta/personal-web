@@ -9,7 +9,7 @@ const papers = new Map(publications.map((paper) => [paper.id, paper]));
 const posts = publishedBlog(await getCollection('blog'), base);
 const researchProfile = site.profiles.find((profile) => profile.research);
 ---
-<Shell title="Research" active="research">
+<Shell title="Research" active="research" description={`Selected research by ${site.name} in ${[...new Set(research.map(({ field }) => field.toLowerCase()))].join(', ')}.`}>
   <header class="title"><h1>My <em>research</em></h1></header>
   <div class="directory">{research.map((item) => {
     const paper = item.paper ? papers.get(item.paper) : undefined;

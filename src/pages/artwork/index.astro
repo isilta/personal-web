@@ -19,7 +19,7 @@ const mediaSummary = (entry: (typeof gallery)[number]) => {
   return images === count ? ` · ${count} images` : ` · ${count} media items`;
 };
 ---
-<Shell title={pages.artworkTitle} active="artwork">
+<Shell title={pages.artworkTitle} active="artwork" description={pages.artworkIntro}>
   <header class="title"><h1><em>{pages.artworkTitle}</em></h1>{pages.artworkIntro && <p>{pages.artworkIntro}</p>}</header>
   <div class="artwork">
     <section class="art-gallery">

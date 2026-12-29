@@ -14,7 +14,7 @@ const base = import.meta.env.BASE_URL;
 const path = (value: string) => `${base}${value.startsWith('/') ? value.slice(1) : value}`;
 const publication = publications.find((item) => item.id === entry.data.paper);
 ---
-<Shell title={entry.data.title} active="artwork" description={entry.data.summary}>
+<Shell title={entry.data.title} active="artwork" description={entry.data.summary} shareImage={entry.data.media?.find(({ file }) => /\.(?:png|jpe?g|webp|gif)$/i.test(file))}>
   <article class="article-shell">
     <header class="posthead">
       <a class="back" href={path('/artwork/')}>← Artwork</a>

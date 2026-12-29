@@ -1,8 +1,18 @@
 ---
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
 import { site } from '../data';
 import Icon from '../components/Icon.astro';
 import { ClientRouter } from 'astro:transitions';
-const { title, active = '', description = site.intro, noindex = false } = Astro.props;
+interface Props {
+  title: string;
+  active?: string;
+  description?: string;
+  noindex?: boolean;
+  type?: 'website' | 'article';
+  shareImage?: { file: string; alt: string };
+}
+const { title, active = '', description, noindex = false, type = 'website', shareImage } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const path = (value: string) => base + value.replace(/^\//, '');
 const local = Astro.url.pathname.replace(import.meta.env.BASE_URL, '') || '';
@@ -13,17 +23,53 @@ const isActive = (target: string) => {
 };
 const headerProfiles = site.profiles.filter((profile) => profile.header);
 const navActive = (item: (typeof site.navigation)[number]) => isActive(item.path) || item.activePaths.some(isActive);
-const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const homepage = active === 'home';
+const pageTitle = homepage ? `${site.name} · ${site.role}` : `${title} · ${site.name}`;
+const summary = (description?.trim() || site.intro).replace(/\s+/gu, ' ').trim();
+const canonical = !noindex && Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const raster = (filename: string) => /\.(?:png|jpe?g|webp|gif)$/i.test(filename);
+const localSocialImage = (directory: 'assets' | 'assets/art', file: string, alt: string) => {
+  if (!canonical || !raster(file) || !statSync(join(process.cwd(), 'public', directory, file), { throwIfNoEntry: false })?.isFile()) return;
+  return { url: new URL(path(`/${directory}/${encodeURIComponent(file)}`), canonical).href, alt };
+};
+const portrait = site.portrait && localSocialImage('assets', site.portrait, site.name);
+const image = (shareImage && localSocialImage('assets/art', shareImage.file, shareImage.alt)) || portrait;
+const person = homepage && canonical && {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: site.name,
+  url: canonical,
+  jobTitle: site.role,
+  description: summary,
+  sameAs: [...new Set(site.profiles.map(({ url }) => url))],
+  image: portrait ? portrait.url : undefined,
+};
+const personJson = person ? JSON.stringify(person).replaceAll('<', '\\u003c') : undefined;
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={description} />
-    <title>{title} · {site.name}</title>
+    <meta name="description" content={summary} />
+    <title>{pageTitle}</title>
     {noindex && <meta name="robots" content="noindex, nofollow" />}
-    {!noindex && canonical && <link rel="canonical" href={canonical} />}
+    {canonical && <>
+      <link rel="canonical" href={canonical} />
+      <meta property="og:url" content={canonical} />
+      <meta property="og:type" content={type} />
+      <meta property="og:site_name" content={site.name} />
+      <meta property="og:title" content={pageTitle} />
+      <meta property="og:description" content={summary} />
+      <meta name="twitter:card" content="summary" />
+      {image && <>
+        <meta property="og:image" content={image.url} />
+        <meta property="og:image:alt" content={image.alt} />
+        <meta name="twitter:image" content={image.url} />
+        <meta name="twitter:image:alt" content={image.alt} />
+      </>}
+    </>}
+    {personJson && <script is:inline type="application/ld+json" set:html={personJson} />}
     <script is:inline>
       try {
         const saved = localStorage.getItem('theme');

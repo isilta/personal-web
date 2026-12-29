@@ -13,7 +13,7 @@ const base = import.meta.env.BASE_URL;
 const path = (value: string) => `${base}${value.replace(/^\/+/, '')}`;
 const publication = entry.data.paper ? publications.find((item) => item.id === entry.data.paper) : undefined;
 ---
-<Shell title={entry.data.title} active="blog" description={entry.data.summary}>
+<Shell title={entry.data.title} active="blog" type="article" description={entry.data.summary}>
   <article class="article-shell">
     <header class="posthead">
       <a class="back" href={path('/blog/')}>← Blog archive</a>

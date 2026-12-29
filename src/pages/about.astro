@@ -9,7 +9,7 @@ const report = publishedBlog(await getCollection('blog'), base).find((post) => p
 const { aboutFrame, aboutReportLabel } = pages;
 const position = aboutReportLabel ? aboutFrame?.indexOf(aboutReportLabel) ?? -1 : -1;
 ---
-<Shell title="About" active="about">
+<Shell title="About" active="about" description={pages.about.split(/\n\s*\n/u)[0]}>
   <header class="title"><h1>About <em>me</em></h1></header>
   <div class="about">
     <article class="story">
