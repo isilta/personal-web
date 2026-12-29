@@ -7,6 +7,38 @@ let currentTheme: 'light' | 'dark' = document.documentElement.dataset.theme === 
 let pageController: AbortController | undefined;
 let clockTimer: number | undefined;
 
+function listenForFourKnocks(signal: AbortSignal): void {
+  const home = document.querySelector<HTMLAnchorElement>('.t-home[aria-current="page"]');
+  const note = document.querySelector<HTMLElement>('.tardis-note');
+  if (!home || !note) return;
+
+  let knocks = 0;
+  let timer: number | undefined;
+  const reset = () => {
+    window.clearTimeout(timer);
+    knocks = 0;
+    note.hidden = true;
+  };
+
+  home.addEventListener('click', (event) => {
+    // Only count plain activations of an already-current Home link.
+    if (home.href !== location.href || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    window.scrollTo(0, 0);
+    if (!note.hidden) return reset();
+    window.clearTimeout(timer);
+    knocks += 1;
+    if (knocks === 4) note.hidden = false;
+    timer = window.setTimeout(reset, note.hidden ? 1200 : 6000);
+  }, { signal });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') reset();
+  }, { signal });
+  note.addEventListener('click', reset, { signal });
+  signal.addEventListener('abort', reset, { once: true });
+}
+
 function initializePage(): void {
   pageController?.abort();
   if (clockTimer !== undefined) window.clearInterval(clockTimer);
@@ -14,6 +46,7 @@ function initializePage(): void {
   const { signal } = pageController;
   const root = document.documentElement;
   root.dataset.theme = currentTheme;
+  listenForFourKnocks(signal);
 
   const lamp = document.querySelector<HTMLButtonElement>('.lamp');
   if (lamp) {

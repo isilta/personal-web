@@ -115,6 +115,12 @@ const personJson = person ? JSON.stringify(person).replaceAll('<', '\\u003c') : 
               <span>{item.shortLabel ? <><span class="long">{item.label}</span><span class="short">{item.shortLabel}</span></> : item.label}</span>
             </a>)}
           </nav>
+          {homepage && <div role="status">
+            <div class="tardis-note" hidden>
+              <strong>Bigger on the inside.</strong>
+              Still not enough room for the raw sequencing data.
+            </div>
+          </div>}
         </aside>
         <main id="content" class="page-main" tabindex="-1"><slot /></main>
       </div>

@@ -257,10 +257,24 @@ try {
   if (!(await noNativeTransition.locator('.page-main').isVisible())) throw new Error('unsupported View Transition API fallback failed navigation');
   await noNativeTransition.close();
 
-  const reduced = await browser.newPage();
+  const reduced = await browser.newPage({ viewport: { width: 390, height: 850 } });
   await reduced.emulateMedia({ reducedMotion: 'reduce' });
   await reduced.goto(siteUrl('/blog/'));
   if (await reduced.locator('.page-main').evaluate((element) => getComputedStyle(element).viewTransitionName) !== 'none') throw new Error('reduced-motion preference did not disable page transition');
+  const home = reduced.getByRole('link', { name: 'Home', exact: true });
+  await home.click();
+  await reduced.waitForURL(siteUrl('/'));
+  await reduced.locator('.lamp:not([hidden])').waitFor();
+  const note = reduced.locator('.tardis-note');
+  const historyLength = await reduced.evaluate(() => history.length);
+  for (let i = 0; i < 3; i++) await home.press('Enter');
+  if (await note.isVisible()) throw new Error('Home surprise appeared before the fourth knock');
+  await home.press('Enter');
+  await note.waitFor({ state: 'visible', timeout: 3000 });
+  if (await note.evaluate(element => getComputedStyle(element).animationName !== 'none')) throw new Error('Home surprise ignored reduced motion');
+  if (await reduced.evaluate(() => history.length) !== historyLength) throw new Error('Knocks added history entries');
+  await reduced.keyboard.press('Escape');
+  if (await note.isVisible()) throw new Error('Escape did not dismiss the Home surprise');
   await reduced.close();
   console.log(`ClientRouter, pre-paint theme bootstrap, theme persistence, clock lifecycle, back/forward, reinitialized controls and transition ownership/fallback/reduced-motion checks passed at base ${basePath}.`);
 } finally {
