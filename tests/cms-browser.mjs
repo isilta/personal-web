@@ -100,6 +100,75 @@ try {
     await page.getByText(title, { exact: true }).first().click();
   };
 
+  // Intercept the provider APIs, not fetch: Chromium still enforces the real editor CSP.
+  const text = 'Offline assistant reply';
+  const chat = [{ choices: [{ delta: { content: text }, finish_reason: 'stop' }] }];
+  const providers = [
+    {
+      label: 'Anthropic Claude', id: 'anthropic', key: 'sk-ant-api03-' + 'x'.repeat(48),
+      endpoint: 'https://api.anthropic.com/v1/messages', header: 'x-api-key',
+      events: [{ delta: { type: 'text_delta', text } }, { delta: { stop_reason: 'end_turn' } }],
+    },
+    {
+      label: 'DeepSeek', id: 'deepseek', key: 'sk-' + 'x'.repeat(32),
+      endpoint: 'https://api.deepseek.com/chat/completions', events: chat,
+    },
+    {
+      label: 'Google Gemini', id: 'google-ai', key: 'AIza' + 'x'.repeat(35),
+      endpoint: /^https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\/[^/]+:streamGenerateContent\?alt=sse$/,
+      header: 'x-goog-api-key',
+      events: [{ candidates: [{ content: { parts: [{ text }] }, finishReason: 'STOP' }] }],
+    },
+    {
+      label: 'Mistral', id: 'mistral', key: 'x'.repeat(32),
+      endpoint: 'https://api.mistral.ai/v1/chat/completions', events: chat,
+    },
+    {
+      label: 'OpenAI GPT', id: 'openai', key: 'sk-' + 'x'.repeat(48),
+      endpoint: 'https://api.openai.com/v1/responses',
+      events: [
+        { type: 'response.output_text.delta', delta: text, output_index: 0 },
+        { type: 'response.completed', response: { output_text: text } },
+      ],
+    },
+  ];
+  for (const { label, id, key, endpoint, header, events } of providers) {
+    // Separate profiles ensure the assistant can only select the provider under test.
+    const ai = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const unexpected = [];
+    let authenticated = false;
+    await ai.route('**/*', route => {
+      const request = route.request();
+      if (new URL(request.url()).origin === origin && request.method() === 'GET') return route.continue();
+      unexpected.push(new URL(request.url()).pathname);
+      return route.abort();
+    });
+    await ai.route(endpoint, route => {
+      const request = route.request();
+      const credential = request.headers()[header ?? 'authorization'];
+      authenticated = request.method() === 'POST' && credential === (header ? key : `Bearer ${key}`);
+      return route.fulfill({
+        headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'text/event-stream',
+        body: events.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''),
+      });
+    });
+    await ai.goto(origin);
+    await ai.getByRole('button', { name: 'Show Account Menu' }).click();
+    await ai.getByText('Settings', { exact: true }).filter({ visible: true }).last().click();
+    await ai.getByText('AI', { exact: true }).click();
+    await ai.getByRole('textbox', { name: new RegExp(`${label}.*API Key`) }).fill(key);
+    await ai.getByRole('button', { name: 'Close', exact: true }).click();
+    await ai.waitForFunction(({ id, key }) => JSON.parse(localStorage.getItem('sveltia-cms.prefs'))?.apiKeys?.[id] === key, { id, key });
+    await ai.getByText('Draft baseline — draft', { exact: true }).first().click();
+    await ai.locator('button[aria-label="AI Assistant"]').click();
+    await ai.getByRole('textbox', { name: 'Message', exact: true }).fill('Reply OK');
+    await ai.locator('button[aria-label="Send"]').click();
+    await ai.getByText(text, { exact: true }).waitFor();
+    assert(authenticated, label);
+    assert.deepEqual(unexpected, [], label);
+    await ai.close();
+  }
+
   await open('Artwork', 'Existing review — published');
   await page.locator('section[data-field-type="markdown"]').getByRole('button', { name: 'Image', exact: true }).click();
   const pickerDialog = page.getByRole('dialog');

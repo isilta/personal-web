@@ -57,6 +57,10 @@ In **Body → Image**, choose a source:
 
 Local editing works offline after installation. The Gallery media and Photography image fields accept local files only.
 
+**Optional AI assistant:** Open the Local account menu → Settings → AI and enter a key for Anthropic Claude, DeepSeek, Google Gemini, Mistral or OpenAI GPT. The editor allows these built-in assistant APIs, not arbitrary custom model servers. Sending a prompt requires internet access and sends the prompt, any attachments and shared entry content directly to the selected provider. Turn off **This entry** if you don't want to share the entry.
+
+Sveltia stores the key in this browser’s local storage (`sveltia-cms.prefs`), not in the checkout, Git or the published site. It is not encrypted. Use a trusted browser profile: other apps or checkouts served at the same origin (`http://127.0.0.1:4179`) can read it. Clear the provider’s key field when finished on a shared device. Never put API keys in Markdown, YAML or the editor bundle.
+
 Upload PNG, JPEG, GIF, WebP or AVIF images. The gallery also accepts MP3, OGG, MP4 and WebM files. Keep each save below 64 MiB after encoding (about 47 MiB of files). Rename files manually and update their references outside the editor.
 
 **Do not upload private files to `public/`.** The build copies them even if the entry is a draft.
