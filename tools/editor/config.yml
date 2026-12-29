@@ -790,7 +790,7 @@ collection_groups:
         - name: photography
           label: Photography
           folder: src/content/photography
-          delete: false
+          delete: true
           media_folder: ''
           public_folder: ''
           create: true

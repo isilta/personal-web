@@ -14,7 +14,7 @@ const hooks = [
   ['let t=await cu({showPicker:!e});', 'let t=await openWorkspace();'],
   ['Q=await ln(t),Z=t', 'Q=await ln(t),Z=void 0'],
   ['await el(Q,{hashCacheDB:su})', 'await el(Q)'],
-  ['commitChanges:td', 'commitChanges:async e=>{await persistWorkspace(e);return ru(void 0,e)}'],
+  ['commitChanges:td', 'commitChanges:async e=>ru(void 0,await persistWorkspace(e))'],
 ];
 
 export async function buildEditor(outDir = resolve(root, 'dist')) {

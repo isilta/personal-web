@@ -100,18 +100,22 @@ test('reject invalid batches and stale changes before writing any file', async t
   assert.equal(await readFile(join(root, path), 'utf8'), 'external edit');
 });
 
-test('entry deletion requires the current revision and cannot remove settings or photographs', async t => {
+test('entry deletion requires the current revision and cannot remove settings', async t => {
   const { put, get, save } = await workspace(t);
   const art = 'src/content/artwork/work.md';
   const photo = 'src/content/photography/example.md';
   const settings = 'settings/site.yaml';
-  for (const file of [path, art, photo, settings]) await put(file, 'original');
+  const image = 'src/content/photography/example.webp';
+  for (const file of [path, art, photo, settings, image]) await put(file, 'original');
   const { files } = await (await get('manifest')).json();
   const remove = file => ({ action: 'delete', path: file, revision: files.find(row => row.path === file).revision });
-  for (const protectedFile of [photo, settings]) {
-    assert.equal((await save([remove(art), remove(protectedFile)])).status, 400);
-    assert.equal(await (await get('file/' + protectedFile)).text(), 'original');
-  }
+  assert.equal((await save([remove(photo), remove(settings)])).status, 400);
+  assert.equal(await (await get('file/' + settings)).text(), 'original');
+  assert.equal(await (await get('file/' + photo)).text(), 'original');
+  assert.equal((await save([remove(photo), remove(image)])).status, 400);
+  assert.equal((await save([remove(photo)])).status, 200);
+  assert.equal(await (await get('file/' + image)).text(), 'original');
+  assert.equal((await get('file/' + photo)).status, 404);
   await put(path, 'newer edit');
   assert.equal((await save([remove(art), remove(path)])).status, 409);
   assert.equal(await (await get('file/' + path)).text(), 'newer edit');

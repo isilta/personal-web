@@ -38,6 +38,7 @@ const deletions = [
   ['Blog', 'blog/delete-post', seeded['blog/editor-report']],
   ['Gallery', 'artwork/delete-gallery', seeded['artwork/editor-work']],
   ['Reviews & notes', 'artwork/delete-note', seeded['artwork/editor-plain-note']],
+  ['Photography', 'photography/delete-photo', { ...seeded['photography/editor-photo'], image: './unshared.webp' }],
 ];
 for (const [label, id, data] of deletions) {
   source[`src/content/${id}.md`] = `---\n${YAML.stringify({ ...data, title: 'Remove ' + label })}---\n\n${body}\n`;
@@ -55,6 +56,9 @@ try {
   for (const path of ['public/assets/art/wave-mobile-light.webp', 'src/content/photography/reference-illustration.webp']) {
     await cp(path, join(project, path));
   }
+  const photoImage = 'src/content/photography/reference-illustration.webp';
+  const unsharedImage = join(project, 'src/content/photography/unshared.webp');
+  await cp(photoImage, unsharedImage);
   await buildEditor(staticRoot);
   const address = await server.listen();
   const origin = `http://127.0.0.1:${address.port}`;
@@ -348,6 +352,7 @@ try {
     await page.getByRole('tree').getByText(label, { exact: true }).waitFor();
     assert.equal(await page.getByText(title, { exact: true }).count(), 0);
   }
+  assert.deepEqual(await readFile(unsharedImage), await readFile(photoImage));
   const sharedImage = 'public/assets/art/wave-mobile-light.webp';
   assert.deepEqual(await readFile(join(project, sharedImage)), await readFile(sharedImage));
   // Editable category lists persist independently and feed searchable topic relations.

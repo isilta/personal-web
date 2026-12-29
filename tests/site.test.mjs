@@ -18,7 +18,12 @@ test('only published local entries have detail pages', () => {
 });
 test('published gallery exists and supplied assets remain local',()=>{const files=fs.readdirSync('dist/artwork');assert(files.includes('index.html'));assert(files.includes('wave'));assert(fs.existsSync('dist/assets/art/wave-mobile-light.webp'))});
 test('private reference directory is not copied into build',()=>assert.equal(fs.existsSync('dist/references'),false));
-test('photo collection metadata validates and private example stays private',()=>{assert(fs.existsSync('src/content/photography/example.md'));assert(!fs.existsSync('dist/photography/example/'))});
+test('photography listings exclude draft entries', () => {
+  const listing = fs.readFileSync('dist/photography/index.html', 'utf8');
+  for (const photo of inventory('photography')) {
+    assert.equal(listing.includes(`href="/photography/${photo.id}/"`), photo.status === 'published', photo.id);
+  }
+});
 test('content validation and root/subpath route integration', { timeout: 180000 }, () => {
  const siteFile='settings/site.yaml', pagesFile='settings/pages.yaml', photoFile='src/content/photography/test-published.md', draftFile='src/content/photography/test-draft.md', blogFile='src/content/blog/test-local.md';
  const createdFiles = new Set();
@@ -133,7 +138,6 @@ test('content validation and root/subpath route integration', { timeout: 180000 
   for(const file of createdFiles)fs.rmSync(file,{force:true});
   const result=build('/',''); assert.equal(result.status,0,result.stdout+'\n'+result.stderr);
  }
- assert(fs.existsSync('src/content/photography/example.md'));
  assert.doesNotMatch(fs.readFileSync('dist/sitemap.xml','utf8'),/test-published|test-local/);
  assert.doesNotMatch(fs.readFileSync('dist/robots.txt','utf8'), /^Sitemap:/m);
  assert.doesNotMatch(fs.readFileSync('dist/index.html','utf8').split('</head>',1)[0], /rel="canonical"|property="og:|name="twitter:|application\/ld\+json/);

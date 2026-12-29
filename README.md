@@ -24,14 +24,14 @@ You do not need to start the CMS to build the site. A local build without `SITE_
 `npm run cms` rebuilds the editor and opens this checkout. No folder selection, GitHub login or separate CMS setup is necessary.
 
 - **Blog:** Write a post or set **Link-only URL** to an HTTPS address and leave **Body** empty. Only **Status** controls visibility, not the dates.
-- **Artwork → Gallery:** Add at least one gallery image, audio file or video.
+- **Artwork → Gallery:** Create one work with one or more images, audio files or videos.
 - **Artwork → Reviews & notes:** Write a review or note. Images in **Body** do not move it to Gallery.
-- **Artwork → Photography:** Add a photograph and its alt text.
+- **Artwork → Photography:** Add a single photograph with alt text, optional caption, credit, date, location and focal point. Published photographs appear alongside Gallery works on the Artwork page and also in the Photography listing.
 - **Settings → Categories:** Edit the available topics, research fields and publication types. Select related papers and reports by title in the entry forms.
 
 New entries start as drafts. Set **Status** to **published** when ready. Save writes local files only. Review `git status` and `git diff` before you commit and push. Run `npm run build` again to update `dist/`.
 
-To remove a Blog, Gallery or Reviews & notes entry, select it, choose **Delete** and confirm. This removes its local Markdown file. To hide it without deleting the file, set **Status** to **draft**. Review the Git diff before committing. Settings and Photography entries cannot be deleted in the CMS.
+To remove an entry in Blog, Gallery, Reviews & notes or Photography, tick its checkbox in the list, choose **Delete** and confirm. You can also open the entry and choose **⋮ → Delete**. This removes the local Markdown file, not the image. To hide the entry instead, set **Status** to **draft**. Review the Git diff before committing. Settings files cannot be deleted in the CMS.
 
 Stop the editor with Ctrl-C. To switch projects, stop the first editor before starting the second. Reload the tab after every restart. Old tabs cannot save to a new session. If a file changed on disk, copy your unsaved text, reload the editor and reconcile the changes before saving again.
 

@@ -104,15 +104,22 @@ function encode({ action, path, data }) {
 
 export async function persistWorkspace(changes) {
   try {
+    // Sveltia includes unshared entry-relative assets and their metadata in entry deletions.
+    // Keep them on disk and out of the deletion results reported to the editor.
+    const deletesEntry = changes.some(({ action, path }) => action === 'delete' && path.endsWith('.md'));
+    const retained = deletesEntry
+      ? changes.filter(({ action, path }) => action !== 'delete' || path.endsWith('.md'))
+      : changes;
     const response = await request('save', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ changes: await Promise.all(changes.map(encode)) }),
+      body: JSON.stringify({ changes: await Promise.all(retained.map(encode)) }),
     });
     for (const row of (await response.json()).saved) {
       if (row.revision === null) files.delete(row.path);
       else files.set(row.path, row);
     }
     document.getElementById('workspace-error')?.remove();
+    return retained;
   } catch (error) {
     showError(new Error(`Save not confirmed. ${error.message}`));
     throw error;
