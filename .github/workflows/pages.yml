@@ -38,13 +38,22 @@ jobs:
           ASTRO_BASE: ${{ vars.ASTRO_BASE || (steps.pages.outputs.origin && format('{0}/', steps.pages.outputs.base_path)) || (github.event.repository.name == format('{0}.github.io', github.repository_owner) && '/' || format('/{0}/', github.event.repository.name)) }}
       - name: Check public output
         run: |
-          test -s dist/index.html
-          test -s dist/404.html
-          test -s dist/blog/index.html
-          test -s dist/artwork/index.html
-          grep -q '<channel>' dist/rss.xml
-          grep -q '<loc>https://' dist/sitemap.xml
-          test ! -e dist/admin && test ! -e dist/editor && test ! -e dist/tools
+          fail() {
+            echo "::error::$1"
+            exit 1
+          }
+          for file in index.html 404.html blog/index.html artwork/index.html rss.xml sitemap.xml; do
+            test -s "dist/$file" || fail "Missing or empty dist/$file"
+          done
+          grep -Fq '<channel>' dist/rss.xml || fail 'dist/rss.xml has no RSS channel'
+          # Pages can report HTTP for a custom domain before HTTPS is ready.
+          grep -Eq '<loc>https?://[^/<>[:space:]]+/' dist/sitemap.xml || fail 'dist/sitemap.xml has no absolute HTTP(S) URL; check SITE_URL and Pages settings'
+          if grep -Fq '<loc>http://' dist/sitemap.xml; then
+            echo '::warning::Sitemap uses HTTP. Check your custom domain DNS and enable Enforce HTTPS in GitHub Pages when available.'
+          fi
+          for directory in admin editor tools; do
+            test ! -e "dist/$directory" || fail "Unexpected editor files at dist/$directory"
+          done
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:

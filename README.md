@@ -123,7 +123,7 @@ Netlify uses `netlify.toml` and the default root base. For GitHub Pages:
 1. Check who can read the repository. A public repository exposes draft source files even when Astro excludes them from the website. Do not push private material to a public repository.
 2. On GitHub, select **Settings → Pages → Build and deployment → Source → GitHub Actions**.
 3. Push reviewed changes to `main`, or run **Check and publish Astro** manually on `main`. Pull requests run checks and a static build without deployment permissions.
-4. Check the deployment URL in Actions. The workflow reads the actual origin and base path from Pages, including project paths and custom domains. To override them, set repository variables `SITE_URL` (HTTPS origin only) and `ASTRO_BASE` (for example `/isiltakan/` or `/`).
+4. Check the deployment URL in Actions. The workflow reads the actual origin and base path from Pages, including project paths and custom domains. To override them, set repository variables `SITE_URL` (HTTPS origin only) and `ASTRO_BASE` (for example `/isiltakan/` or `/`). If the build warns that the sitemap uses HTTP, check your custom domain's DNS in **Settings → Pages**, then enable **Enforce HTTPS** when available. Run the workflow again so the sitemap uses the updated origin.
 
 For production, set `SITE_URL` to the final HTTPS origin and `ASTRO_BASE` to the hosting path. The build uses them for canonical URLs, social previews and the sitemap link in `robots.txt`. Without a site URL, it omits those origin-dependent tags and the sitemap directive rather than publishing localhost URLs. Crawlers read `robots.txt` at the domain root. If you deploy under a project path and do not control the domain root, submit the generated sitemap URL in Google Search Console.
 
