@@ -7,7 +7,7 @@ location:
   clockLabel: Local time
 email: isil.takan@ki.se
 greeting: Hi, I’m
-intro: I am passionate about learning new things and solving challenging problems. I enjoy working in a multidisciplinary, collaborative environment. The idea of searching for answers to questions about life is quite fascinating, especially when it helps us understand ourselves and, in essence, nature by looking at nature itself.
+intro: I am a computational biologist, passionate about learning new things and solving challenging problems. I enjoy working in a multidisciplinary, collaborative environment. The idea of searching for answers to questions about life is quite fascinating, especially when it helps us understand ourselves and, in essence, nature by looking at nature itself.
 currentInterests:
   - text: Mapping enhancers
     href: /research/#atlas
