@@ -1,7 +1,7 @@
 ---
-title: "Example: One wave in two lights"
+title: One wave in two lights
 topic: AI illustration
-summary: Demo gallery entry showing how a supplied illustration can be presented with descriptive alt text and an explicit AI credit.
+summary: Mixing Vincent van Gogh's The Starry Night (1889) with Katsushika Hokusai's The Great Wave off Kanagawa (c. 1829–1833)
 status: published
 order: 1000
 media:
@@ -10,6 +10,4 @@ media:
     label: Supplied daylight illustration
 ---
 
-> **Example content:** This is a demonstration gallery entry, not a photograph or a claim about a new artwork made by Işıl.
-
-The image is an existing AI-generated illustration supplied with the site. Its alt text describes the visible colours and forms; the label distinguishes this example presentation from a new work.
+>

@@ -3,43 +3,29 @@
   field: Functional genomics
   methods: CAGE / Gene regulation
   icon: research
-  intro: Where does a gene start? We mapped the starting points of RNA transcripts
-    across 56 canine tissues and developmental stages.
-  detail: A single gene can use different starting points in different tissues.
-    Counting all of its RNA together can hide that switch. In the DoGA
-    consortium, we use the ends of RNA molecules to map activity at promoters
-    and enhancers.
+  intro: Where does a gene start? We mapped the starting points of RNA transcripts across 56 canine tissues and developmental stages.
+  detail: A single gene can use different starting points in different tissues. Counting all of its RNA together can hide that switch. In the DoGA consortium, we use the ends of RNA molecules to map activity at promoters and enhancers.
   paper: doga
 - id: spatial
   title: The tissue next door
   field: Spatial biology
   methods: Spatial transcriptomics / Breast cancer
   icon: cells
-  intro: When we call tissue next to a breast tumour “normal”, how close is it to
-    the tumour? I study how gene activity varies with distance.
-  detail: I’m interested in the boundary of a breast tumour. Cells there can look
-    ordinary under the microscope. I use spatial measurements of RNA to ask how
-    their activity and the mix of cells around them change as we move away from
-    that boundary.
+  intro: When we call tissue next to a breast tumour “normal”, how close is it to the tumour? I study how gene activity varies with distance.
+  detail: I’m interested in the boundary of a breast tumour. Cells there can look ordinary under the microscope. I use spatial measurements of RNA to ask how their activity and the mix of cells around them change as we move away from that boundary.
   note: baseline
 - id: keratins
   title: Keratins across species
   field: Cancer biology
   methods: Comparative genomics / Evolution
   icon: tree
-  intro: Why are some keratins useful for identifying a tumour’s tissue of origin?
-    We looked at the evolutionary history of the family.
-  detail: Different tissues make different combinations of keratins. We explored
-    the evolutionary history of these proteins and how the patterns that
-    distinguish tissues can help researchers interpret tumour markers.
+  intro: Why are some keratins useful for identifying a tumour’s tissue of origin? We looked at the evolutionary history of the family.
+  detail: Different tissues make different combinations of keratins. We explored the evolutionary history of these proteins and how the patterns that distinguish tissues can help researchers interpret tumour markers.
   paper: keratins
 - id: local
   title: Local AI in clinical research
   field: Methods
   methods: Reproducibility / Research software
   icon: paper
-  intro: A model flags a discrepancy between a paper and its sources. What would a
-    reviewer need to check the claim?
-  detail: I’m exploring ways to keep sensitive material on local systems while
-    making each step of an analysis traceable. I want a reviewer to be able to
-    go from a claim to the exact passage or measurement behind it.
+  intro: Using AI, how do you keep sensitive data on local systems while making each step of an analysis traceable? Follow the FAIR principles.
+  detail: I’m exploring ways to keep sensitive material on local systems while making each step of an analysis traceable.

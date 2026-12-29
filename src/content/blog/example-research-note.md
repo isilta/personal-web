@@ -1,8 +1,8 @@
 ---
-title: "Example: Making a research question smaller"
+title: 'Example: Making a research question smaller'
 topic: Research notes
 summary: Demo content showing one way to narrow a broad question into a testable comparison.
-status: published
+status: draft
 order: 1000
 paper: doga
 ---

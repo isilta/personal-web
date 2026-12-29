@@ -2,11 +2,9 @@
   type: Preprint
   year: 2026
   venue: bioRxiv
-  authors: Takan I, Hortenhuber M, Salokorpi N, et al.
-  title: The DoGA Consortium Atlas of Canine Enhancers and Promoters Across
-    Tissues and Development
-  summary: We mapped where transcription starts at promoters and enhancers across
-    56 canine tissues and developmental stages.
+  authors: Takan I et al.
+  title: The DoGA Consortium Atlas of Canine Enhancers and Promoters Across Tissues and Development
+  summary: We mapped where transcription starts at promoters and enhancers across 56 canine tissues and developmental stages.
   doi: 10.64898/2026.03.24.713649
   data: https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1378173
 - id: expression
@@ -14,8 +12,7 @@
   year: 2024
   venue: Nature Communications 15, 9082
   authors: Hörtenhuber M, Hytönen MK, Mukarram AK, et al.
-  title: The DoGA consortium expression atlas of promoters and genes in 100 canine
-    tissues
+  title: The DoGA consortium expression atlas of promoters and genes in 100 canine tissues
   summary: An atlas of where transcription begins and how promoter use varies by tissue.
   doi: 10.1038/s41467-024-52798-1
   code: https://gitlab.com/doggenomeannotation/strt
@@ -24,7 +21,7 @@
   type: Article
   year: 2023
   venue: PeerJ 11, e15099
-  authors: Takan I, Karakülah G, Louka A, Pavlopoulou A.
+  authors: Takan I et al.
   title: “In the light of evolution:” keratins as exceptional tumor biomarkers
   summary: An evolutionary perspective on keratins and their roles in cancer.
   doi: 10.7717/peerj.15099
