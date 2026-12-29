@@ -6,13 +6,43 @@ location:
   timeZone: Europe/Stockholm
   clockLabel: Local time
 email: isil.takan@ki.se
-affiliations:
-  - label: Karolinska Institutet
-    name: Karolinska Institutet
-    url: https://ki.se/en/people/isil-takan
-  - label: Research group
-    name: Daub Lab
-    url: https://www.daublab.org/people/
+greeting: Hi, I’m
+intro: I am passionate about learning new things and solving challenging problems. I enjoy working in a multidisciplinary, collaborative environment. The idea of searching for answers to questions about life is quite fascinating, especially when it helps us understand ourselves and, in essence, nature by looking at nature itself.
+currentInterests:
+  - text: Mapping enhancers
+    href: /research/#atlas
+  - text: Studying breast tissue
+    href: /research/#spatial
+  - text: Reproducible research
+    href: /research/#local
+navigation:
+  - label: Home
+    path: /
+    icon: home
+  - label: CV
+    path: /cv/
+    icon: cv
+  - label: Research
+    path: /research/
+    icon: research
+  - label: Publications
+    shortLabel: Papers
+    path: /publications/
+    icon: publications
+  - label: Blog
+    path: /blog/
+    icon: blog
+  - label: About
+    path: /about/
+    icon: about
+  - label: Artwork
+    path: /artwork/
+    icon: artwork
+    activePaths:
+      - /photography/
+  - label: Contact
+    path: /contact/
+    icon: contact
 profiles:
   - label: ORCID
     name: ORCID
@@ -24,28 +54,20 @@ profiles:
     url: https://ki.se/en/people/isil-takan
     header: true
     research: true
+affiliations:
+  - label: Karolinska Institutet
+    name: Karolinska Institutet
+    url: https://ki.se/en/people/isil-takan
+  - label: Research group
+    name: Daub Lab
+    url: https://www.daublab.org/people/
 portrait: isil-takan.png
-greeting: "Hi, I’m"
-templateCredit:
-  label: Ink template by Gökay
-  url: https://gokay.biz/
 labels:
   research: Selected research
   latestPost: Latest post
   currently: Currently
   artwork: Artwork
-navigation:
-  - { label: Home, path: /, icon: home }
-  - { label: CV, path: /cv/, icon: cv }
-  - { label: Research, path: /research/, icon: research }
-  - { label: Publications, shortLabel: Papers, path: /publications/, icon: publications }
-  - { label: Blog, path: /blog/, icon: blog }
-  - { label: About, path: /about/, icon: about }
-  - { label: Artwork, path: /artwork/, icon: artwork, activePaths: [/photography/] }
-  - { label: Contact, path: /contact/, icon: contact }
-intro: "I study how genes switch on in different tissues, and how gene activity varies across breast tissue."
-currentInterests:
-  - { text: Mapping enhancers, href: /research/#atlas }
-  - { text: Studying breast tissue, href: /research/#spatial }
-  - { text: Reproducible research, href: /research/#local }
-footer: "Thanks for stopping by!"
+footer: Thanks for stopping by!
+templateCredit:
+  label: Ink template by Gökay
+  url: https://gokay.biz/
