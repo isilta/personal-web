@@ -3,6 +3,7 @@ html[data-theme=dark] { color-scheme: dark; }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) { --paper:#202021;--outer:#141414;--ink:#f3f0e2;--muted:#c0bdb4;--red:#ff8c76;--link:#9fbfff;--visited:#cfbafa;--dash:#83807b;--wash:#303032;--draw:invert(1) hue-rotate(180deg); }
 }
+.tab .mark-home { color:var(--link); }
 .viewer .slide[hidden] { display:none!important; }
 /* Enhanced slides share one grid cell; hidden cards keep its natural maximum height. */
 .reel[data-enhanced] .viewer .slide[hidden] { display:block!important;visibility:hidden; }
