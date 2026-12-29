@@ -16,7 +16,15 @@ test('only published local entries have detail pages', () => {
     }
   }
 });
-test('published gallery exists and supplied assets remain local',()=>{const files=fs.readdirSync('dist/artwork');assert(files.includes('index.html'));assert(files.includes('wave'));assert(fs.existsSync('dist/assets/art/wave-mobile-light.webp'))});
+test('published gallery links stay in the same tab and use local assets', () => {
+  const listing = fs.readFileSync('dist/artwork/index.html', 'utf8');
+  for (const work of inventory('artwork').filter(entry => entry.status === 'published' && entry.media?.length)) {
+    const links = listing.match(/<a\b[^>]*>/g).filter(tag => tag.includes(`href="/artwork/${work.id}/"`));
+    assert(links.length, work.id);
+    for (const link of links) assert.doesNotMatch(link, /target=/);
+    for (const media of work.media) assert(fs.existsSync(`dist/assets/art/${media.file}`), media.file);
+  }
+});
 test('private reference directory is not copied into build',()=>assert.equal(fs.existsSync('dist/references'),false));
 test('photography listings exclude draft entries', () => {
   const listing = fs.readFileSync('dist/photography/index.html', 'utf8');
@@ -107,10 +115,19 @@ test('content validation and root/subpath route integration', { timeout: 180000 
   fs.writeFileSync(pagesFile,originals.get(pagesFile).replace('Research experience','Research appointments').replace('Postdoctoral researcher','Research fellow'));
   writeFixture(photoFile,'---\ntitle: Fixture photo\nalt: Fixture landscape\nimage: ./reference-illustration.webp\nstatus: published\n---\n');
   writeFixture(draftFile,'---\ntitle: Fixture draft\nalt: Draft landscape\nimage: ./reference-illustration.webp\nstatus: draft\n---\n');
-  writeFixture(blogFile,'---\ntitle: Fixture & <local> post\ntopic: Test\nsummary: Published local route & fixture <summary>.\nstatus: published\ndate: 2024-01-02T03:04:05Z\n---\nFixture.\n');
+  writeFixture(blogFile,'---\ntitle: Fixture & <local> post\ntopic: Test\nsummary: Published local route & fixture <summary>.\nstatus: published\ndate: 2024-01-02T03:04:05Z\n---\nFixture. [External](https://other.test/paper) [Internal](https://example.test/blog/) [Email](mailto:test@example.test)\n');
   succeeds('/','https://example.test');
   const html=fs.readFileSync('dist/cv/index.html','utf8'); assert.match(html,/Research appointments/); assert.match(html,/Research fellow/); const home=fs.readFileSync('dist/index.html','utf8'); assert.match(home,/Helsinki/); assert.equal((home.match(/Custom profile/g)||[]).length,2);
   sitemap=fs.readFileSync('dist/sitemap.xml','utf8'); assert.match(sitemap,/photography\/test-published/); assert.match(sitemap,/blog\/test-local/); assert.doesNotMatch(sitemap,/test-draft/); const feedFixture=fs.readFileSync('dist/rss.xml','utf8'); assert.match(feedFixture,/Fixture &amp; &lt;local&gt; post/); assert.match(feedFixture,/Published local route &amp; fixture &lt;summary&gt;\./); assert.match(feedFixture,/Tue, 02 Jan 2024 03:04:05 GMT/); const photoHtml=fs.readFileSync('dist/photography/test-published/index.html','utf8'); assert.match(photoHtml,/Fixture photo/); assert.match(photoHtml,/_astro\//);
+  const article = fs.readFileSync('dist/blog/test-local/index.html', 'utf8');
+  for (const href of ['https://other.test/paper', 'https://gokay.biz/', 'https://example.test/blog/', 'mailto:test@example.test']) {
+    const link = article.match(/<a\b[^>]*>/g).find(tag => tag.includes(`href="${href}"`));
+    assert(link, href);
+    if (href.startsWith('https://other.test') || href.startsWith('https://gokay.biz')) {
+      assert.match(link, /target="_blank"/);
+      assert.match(link, /rel="noopener noreferrer"/);
+    } else assert.doesNotMatch(link, /target=/);
+  }
   const articleHead = head('blog/test-local/index.html');
   assert.match(articleHead, /property="og:type" content="article"/);
   assert.match(articleHead, /property="og:url" content="https:\/\/example\.test\/blog\/test-local\/"/);

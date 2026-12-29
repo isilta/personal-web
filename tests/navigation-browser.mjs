@@ -49,6 +49,14 @@ try {
 
   const feedPage = await browser.newPage();
   await feedPage.goto(siteUrl('/blog/'));
+  // Intercept the destination so this exercises real tab behavior without external traffic.
+  const credit = feedPage.locator('.base a[href="https://gokay.biz/"]');
+  await feedPage.context().route('https://gokay.biz/', route => route.fulfill({ contentType: 'text/html', body: 'Credit' }));
+  const [externalTab] = await Promise.all([feedPage.waitForEvent('popup'), credit.click()]);
+  await externalTab.waitForLoadState();
+  if (externalTab.url() !== 'https://gokay.biz/' || await externalTab.evaluate(() => window.opener !== null) ||
+      feedPage.url() !== siteUrl('/blog/')) throw new Error('External link did not open an isolated tab');
+  await externalTab.close();
   const feedResponsePromise = feedPage.waitForResponse((response) => response.url().endsWith('/rss.xml'));
   await feedPage.getByRole('link', { name: 'RSS', exact: true }).click();
   await feedPage.waitForURL('**/rss.xml');

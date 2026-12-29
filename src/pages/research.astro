@@ -1,5 +1,6 @@
 ---
 import Shell from '../layouts/Shell.astro';
+import SiteLink from '../components/SiteLink.astro';
 import Icon from '../components/Icon.astro';
 import { research, publications, site } from '../data';
 import { getCollection } from 'astro:content';
@@ -16,8 +17,8 @@ const researchProfile = site.profiles.find((profile) => profile.research);
     const note = item.note ? posts.find((post) => post.id === item.note) : undefined;
     const behindPaper = paper ? posts.find((post) => post.data.paper === paper.id) : undefined;
     return <article id={item.id} class="project"><div class="prmark"><Icon name={item.icon}/></div><div><h2>{item.title}</h2><div class="tools">{item.methods}</div><p>{item.detail}</p><div class="prlinks">
-      {paper && <><a href={`https://doi.org/${paper.doi}`}>{paper.type}</a><a href={`${base}publications/#${paper.id}`}>Citation</a>{paper.data && <a href={paper.data}>Data</a>}{paper.code && <a href={paper.code}>Code</a>}{behindPaper && <a href={behindPaper.href}>Behind the paper</a>}</>}
-      {!paper && note && <a href={note.href}>Read the blog post</a>}
-      {!paper && !note && researchProfile && <a href={researchProfile.url}>Research profile</a>}
+      {paper && <><SiteLink href={`https://doi.org/${paper.doi}`}>{paper.type}</SiteLink><a href={`${base}publications/#${paper.id}`}>Citation</a>{paper.data && <SiteLink href={paper.data}>Data</SiteLink>}{paper.code && <SiteLink href={paper.code}>Code</SiteLink>}{behindPaper && <SiteLink href={behindPaper.href}>Behind the paper</SiteLink>}</>}
+      {!paper && note && <SiteLink href={note.href}>Read the blog post</SiteLink>}
+      {!paper && !note && researchProfile && <SiteLink href={researchProfile.url}>Research profile</SiteLink>}
     </div></div><span class="state">{item.field}</span></article>})}</div>
 </Shell>

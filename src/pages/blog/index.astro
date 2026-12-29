@@ -1,5 +1,6 @@
 ---
 import Shell from '../../layouts/Shell.astro';
+import SiteLink from '../../components/SiteLink.astro';
 import EntryMeta from '../../components/EntryMeta.astro';
 import Icon from '../../components/Icon.astro';
 import EmphasizedTitle from '../../components/EmphasizedTitle.astro';
@@ -22,9 +23,9 @@ const readAriaLabel = (entry: (typeof entries)[number]) => `${readLabel(entry)} 
       <header class="title"><h1><EmphasizedTitle title={pages.blogTitle} /></h1><p>{pages.blogIntro}</p></header>
       {entries.length ? entries.map((entry) => <><article id={`entry-${entry.id}`} class="blogpost">
         <EntryMeta showIcon topic={entry.data.topic} date={entry.data.date} updated={entry.data.updated} body={entry.body} source={entry.data.url ? entry.data.sourceLabel ?? 'External' : undefined} />
-        <h2><a href={entryHref(entry)}>{entry.data.title}{entry.data.url && ' ↗'}</a></h2>
+        <h2><SiteLink href={entryHref(entry)}>{entry.data.title}{entry.data.url && ' ↗'}</SiteLink></h2>
         <p>{entry.data.summary}</p>
-        <a class="read" href={entryHref(entry)} aria-label={readAriaLabel(entry)}>{readLabel(entry)}</a>
+        <SiteLink class="read" href={entryHref(entry)} aria-label={readAriaLabel(entry)}>{readLabel(entry)}</SiteLink>
       </article><hr /></>) : <p class="empty-state">{pages.blogEmpty}</p>}
       {entries.length > 0 && <p class="endnote">{pages.blogEndnote} <Icon name="heart" /></p>}
     </div>

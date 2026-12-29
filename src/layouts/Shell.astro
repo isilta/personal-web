@@ -1,6 +1,7 @@
 ---
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
+import SiteLink from '../components/SiteLink.astro';
 import { site } from '../data';
 import Icon from '../components/Icon.astro';
 import { ClientRouter } from 'astro:transitions';
@@ -93,7 +94,7 @@ const personJson = person ? JSON.stringify(person).replaceAll('<', '\\u003c') : 
         <a class="brand" href={path('/')}><img src={path('/assets/signature.svg')} width="297" height="96" alt={site.name} /></a>
         <span class="tagline">{site.role}</span>
         <div class="ribbon">
-          {headerProfiles.map((profile) => <a href={profile.url}>{profile.icon && <Icon name={profile.icon} />}{profile.label}</a>)}
+          {headerProfiles.map((profile) => <SiteLink href={profile.url}>{profile.icon && <Icon name={profile.icon} />}{profile.label}</SiteLink>)}
           <a href={path('/rss.xml')} data-astro-reload><Icon name="rss" />RSS</a>
           <button class="lamp" type="button" hidden aria-label="Lights off">
             <Icon name="moon" /><Icon name="sun" /><span class="day">Lights off</span><span class="dark">Lights on</span>
@@ -120,9 +121,9 @@ const personJson = person ? JSON.stringify(person).replaceAll('<', '\\u003c') : 
       <footer>
         <hr />
         <div class="base">
-          <span>© {new Date().getFullYear()} {site.name} · <a href={site.templateCredit.url}>{site.templateCredit.label}</a></span>
+          <span>© {new Date().getFullYear()} {site.name} · <SiteLink href={site.templateCredit.url}>{site.templateCredit.label}</SiteLink></span>
           <span class="note">{site.footer} <Icon name="heart" /></span>
-          <span class="end"><a href={site.profiles.find((profile) => profile.icon === 'orcid')?.url ?? path('/contact/')}>{site.profiles.find((profile) => profile.icon === 'orcid')?.label ?? 'Contact'}</a> · <a href={path('/contact/')}>Contact</a> · <a href="#top">Top ↑</a></span>
+          <span class="end"><SiteLink href={site.profiles.find((profile) => profile.icon === 'orcid')?.url ?? path('/contact/')}>{site.profiles.find((profile) => profile.icon === 'orcid')?.label ?? 'Contact'}</SiteLink> · <a href={path('/contact/')}>Contact</a> · <a href="#top">Top ↑</a></span>
         </div>
       </footer>
     </div>

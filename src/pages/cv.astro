@@ -1,5 +1,6 @@
 ---
 import Shell from '../layouts/Shell.astro';
+import SiteLink from '../components/SiteLink.astro';
 import { site, pages, publications } from '../data';
 import { getCollection } from 'astro:content';
 import { publishedBlog } from '../utils/published-blog';
@@ -12,14 +13,14 @@ const reports = new Map(publishedBlog(await getCollection('blog'), import.meta.e
     </header>
     <div class="profilelinks">
       <a href={`mailto:${site.email}`}>{site.email}</a>
-      {site.profiles.map((profile) => <a href={profile.url}>{profile.label}</a>)}
+      {site.profiles.map((profile) => <SiteLink href={profile.url}>{profile.label}</SiteLink>)}
     </div>
     <p class="summary">{pages.cvSummary}</p>
 
     <div class="row-title"><h2>{pages.cvExperienceLabel}</h2><hr /></div>
     {pages.cvExperience.map((experience) => <section>
       <h3>{experience.role}, {experience.organization}{experience.period && <time>{experience.period}</time>}</h3>
-      <p>{experience.description}{experience.report && reports.has(experience.report) && <> <a href={reports.get(experience.report)}>Visit report</a></>}</p>
+      <p>{experience.description}{experience.report && reports.has(experience.report) && <> <SiteLink href={reports.get(experience.report)!}>Visit report</SiteLink></>}</p>
     </section>)}
 
     {pages.cvEducation?.length ? <>
@@ -37,7 +38,7 @@ const reports = new Map(publishedBlog(await getCollection('blog'), import.meta.e
 
     <div class="row-title"><h2>{pages.cvPublicationsLabel}</h2><hr /></div>
     {publications.map((publication) => <section class="cv-paper">
-      <p>{publication.authors} ({publication.year}). <a href={`https://doi.org/${publication.doi}`}>{publication.title}</a>. <i>{publication.venue}</i>.</p>
+      <p>{publication.authors} ({publication.year}). <SiteLink href={`https://doi.org/${publication.doi}`}>{publication.title}</SiteLink>. <i>{publication.venue}</i>.</p>
       <p class="published">{publication.type !== 'Article' && <>{publication.type} · </>}DOI {publication.doi}</p>
     </section>)}
   </article>
