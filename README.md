@@ -35,9 +35,9 @@ To remove an entry in Blog, Gallery, Reviews & notes or Photography, tick its ch
 
 Stop the editor with Ctrl-C. To switch projects, stop the first editor before starting the second. Reload the tab after every restart. Old tabs cannot save to a new session. If a file changed on disk, copy your unsaved text, reload the editor and reconcile the changes before saving again.
 
-The local Node server reads and writes only the configured settings, Markdown, supported media and tag files. It does not commit or push. Use it only on a trusted computer. Do not forward port 4179. Once dependencies are installed, editing works offline. The public site does not include the editor or its server.
+The local Node server reads and writes only the configured settings, Markdown, supported media and tag files. It does not expose `.git` to the browser, so Sveltia’s automatic Git commit switch is unavailable. Save in the editor, then review, commit and push manually. Use it only on a trusted computer. Do not forward port 4179. Once dependencies are installed, editing works offline. The public site does not include the editor or its server.
 
-The adapter in `tools/editor/build.mjs` targets Sveltia CMS 5.25.0. It changes the local file transport in the editor build, not the installed package. The build stops if the expected hooks change. Review those hooks and run both editor tests before upgrading. Restart the editor after configuration changes.
+The adapter in `tools/editor/build.mjs` targets Sveltia CMS 5.25.0. It adapts the local file transport and disables the unsupported Git preference in the editor build, not the installed package. The build stops if the expected hooks change. Review those hooks and run both editor tests before upgrading. Restart the editor after configuration changes.
 
 ### Upload and tag images
 

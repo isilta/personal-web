@@ -72,6 +72,12 @@ try {
   let pickerCalls = 0;
   await page.exposeFunction('unexpectedPicker', () => { pickerCalls++; });
   await page.addInitScript(() => {
+    // Simulate a browser that enabled Git commits before the workspace stopped offering it.
+    if (!localStorage.getItem('sveltia-cms.prefs')) {
+      localStorage.setItem('sveltia-cms.prefs', JSON.stringify({
+        localGitCommits: true, apiKeys: { openai: 'retained-test-value' },
+      }));
+    }
     window.showDirectoryPicker = async () => {
       await window.unexpectedPicker();
       throw new Error('Unexpected directory picker');
@@ -81,6 +87,14 @@ try {
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64');
   try { await page.getByRole('tree', { name: 'Collection List' }).getByText('Blog', { exact: true }).waitFor(); }
   catch (error) { throw new Error(`CMS collections did not initialize: ${await page.locator('body').innerText().then(text => text.slice(-1800))}; page errors: ${errors.join(' | ')}`, { cause: error }); }
+  await page.getByRole('button', { name: 'Show Account Menu' }).click();
+  await page.getByText('Settings', { exact: true }).filter({ visible: true }).last().click();
+  await page.getByText('Developer', { exact: true }).click();
+  await page.getByRole('switch', { name: 'Enable Developer Mode' }).waitFor();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('sveltia-cms.prefs'))?.localGitCommits === false);
+  assert.equal(await page.getByRole('switch', { name: 'Commit Changes to Git' }).count(), 0);
+  assert(await page.evaluate(() => JSON.parse(localStorage.getItem('sveltia-cms.prefs')).apiKeys.openai === 'retained-test-value'));
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
   const field = label => page.getByLabel(label, { exact: true }).first();
   await page.getByRole('tree', { name: 'Collection List' }).getByText('Gallery', { exact: true }).click();
   await page.getByText('Existing work — published', { exact: true }).waitFor();
