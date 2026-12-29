@@ -47,6 +47,51 @@ try {
   if (await system.locator('html').getAttribute('data-theme') !== 'dark') throw new Error('system dark preference was not applied before module scripts');
   await system.close();
 
+  // Simulate Cloudflare's edge rewrite on both full requests and ClientRouter fetches.
+  // The decoder visits only the current document, then removes its own script tag.
+  const protectedPage = await browser.newPage();
+  const decoder = '/cdn-cgi/scripts/fixture/cloudflare-static/email-decode.min.js';
+  const address = 'contact@example.test';
+  await protectedPage.route(`**${decoder}`, route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `(() => {
+      const link = document.querySelector('a[href^="/cdn-cgi/l/email-protection"]');
+      link.href = 'mailto:${address}';
+      link.textContent = '${address}';
+      document.currentScript.remove();
+    })();`,
+  }));
+  for (const routeName of ['contact', 'cv']) {
+    await protectedPage.route(siteUrl(`/${routeName}/`), async route => {
+      const response = await route.fetch();
+      const body = (await response.text())
+        .replace(/<a href="mailto:[^"]+">[^<]+<\/a>/, '<a href="/cdn-cgi/l/email-protection#fixture"><span data-cfemail="fixture">[email protected]</span></a>')
+        .replace('</body>', `<script defer src="${decoder}"></script></body>`);
+      await route.fulfill({ response, body });
+    });
+  }
+  await protectedPage.goto(siteUrl('/contact/'));
+  const checkEmail = async (routeName) => {
+    await protectedPage.waitForURL(siteUrl(`/${routeName}/`));
+    const email = protectedPage.locator(`main a[href="mailto:${address}"]`);
+    await email.waitFor({ timeout: 3500 });
+    if (await email.innerText() !== address || await protectedPage.locator('[data-cfemail]').count()) {
+      throw new Error(`Protected email was not restored on ${routeName}`);
+    }
+  };
+  await checkEmail('contact');
+  const originalRoot = await protectedPage.evaluateHandle(() => document.documentElement);
+  await protectedPage.locator('.tab.t-cv').click();
+  await checkEmail('cv');
+  await protectedPage.locator('.tab.t-contact').click();
+  await checkEmail('contact');
+  await protectedPage.goBack();
+  await checkEmail('cv');
+  await protectedPage.goForward();
+  await checkEmail('contact');
+  if (!await originalRoot.evaluate(root => root === document.documentElement)) throw new Error('Email links forced a full reload');
+  await protectedPage.close();
+
   const feedPage = await browser.newPage();
   await feedPage.goto(siteUrl('/blog/'));
   // Intercept the destination so this exercises real tab behavior without external traffic.

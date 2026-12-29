@@ -152,9 +152,14 @@ function initializePage(): void {
   }
 }
 
-function preserveThemeForSwap(event: Event): void {
-  const swap = event as Event & { newDocument?: Document };
-  if (swap.newDocument) swap.newDocument.documentElement.dataset.theme = currentTheme;
+function prepareForSwap({ newDocument }: DocumentEventMap['astro:before-swap']): void {
+  newDocument.documentElement.dataset.theme = currentTheme;
+
+  // Cloudflare's decoder scans only the current DOM. Astro otherwise skips its URL on later visits.
+  newDocument
+    .querySelector('script[src^="/cdn-cgi/scripts/"][src$="/email-decode.min.js"]')
+    ?.setAttribute('data-astro-rerun', '');
+
   pageController?.abort();
   pageController = undefined;
   if (clockTimer !== undefined) {
@@ -163,6 +168,6 @@ function preserveThemeForSwap(event: Event): void {
   }
 }
 
-document.addEventListener('astro:before-swap', preserveThemeForSwap);
+document.addEventListener('astro:before-swap', prepareForSwap);
 document.addEventListener('astro:page-load', initializePage);
 initializePage();
